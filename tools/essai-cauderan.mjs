@@ -15,9 +15,9 @@ async function run(tag, opt) {
   ok(tag + ' tous les biens listés', await p.locator('#biens li').count() === BIENS.length); ok(tag + ' étiquettes = biens placés', await p.locator('#prix button').count() === BIENS.filter(x => x.sur !== 'defaut').length);
   const noms = () => p.$$eval('#reperes div:not([hidden])', l => l.map(e => e.textContent)), n0 = await noms(); ok(tag + ' vue entière', n0.includes('Caudéran') && n0.includes('Le Bouscat') && n0.includes('Parc Bordelais'), n0.join(' | ')); ok(tag + ' carte de situation', await p.locator('.situation svg:visible').count() === 1);
   for (const z of ['cauderan', 'bouscat']) { // la caméra va d'une commune à l'autre sans recharger
-    await p.locator(`#filtres [name=zone][value=${z}]`).check(); await still(); await S('0-' + z); const n = await noms(); ok(`${tag} ${z} filtré`, await p.locator('#biens li').count() === BIENS.filter(x => x.commune === z).length); ok(`${tag} ${z} repères`, n.length >= (tag === 'tel' ? 3 : 4) && n.some(t => /Église Saint|Mairie/.test(t)) && n.some(t => /^Avenue/.test(t)), n.join(' | '));
+    await p.selectOption('[name=zone]', z); await still(); await S('0-' + z); const n = await noms(); ok(`${tag} ${z} filtré`, await p.locator('#biens li').count() === BIENS.filter(x => x.commune === z).length); ok(`${tag} ${z} repères`, n.length >= (tag === 'tel' ? 3 : 4) && n.some(t => /Église Saint|Mairie/.test(t)) && n.some(t => /^Avenue/.test(t)), n.join(' | '));
   }
-  await p.locator('#filtres [name=zone][value=""]').check(); await still();
+  await p.selectOption('[name=zone]', ''); await still();
   const ouvrir = async id => { await p.click(`#biens [data-id="${id}"]`); await still(); }, retour = async () => { await p.keyboard.press('Escape'); await still(); };
   for (const [i, l] of vus.entries()) {
     await ouvrir(l.id); await S(`1-${i}-dehors`); await p.click('#entrer'); await p.waitForSelector('.indoors'); await still(); await S(`1-${i}-fenetre`);

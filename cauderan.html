@@ -18,13 +18,12 @@
 <main class="panel">
   <header><a class="brand ts-title" href="index.html" aria-label="Survol, accueil">Survol</a></header>
   <div id="liste">
-    <h1 class="lieu">Caudéran et Le Bouscat</h1>
+    <h1 class="vh">Caudéran et Le Bouscat</h1>
     <div class="situation"></div>
     <form id="filtres">
-      <fieldset class="seg zones"><legend class="vh">Secteur</legend>
-        <label><input type="radio" name="zone" value="" checked><span>Les deux</span></label><label><input type="radio" name="zone" value="cauderan"><span>Caudéran</span></label><label><input type="radio" name="zone" value="bouscat"><span>Le Bouscat</span></label></fieldset>
       <fieldset class="seg"><legend class="vh">Projet</legend>
         <label><input type="radio" name="projet" value="" checked><span>Tout</span></label><label><input type="radio" name="projet" value="vente"><span>Acheter</span></label><label><input type="radio" name="projet" value="location"><span>Louer</span></label></fieldset>
+      <label>Quartier<select name="zone"><option value="">Tous</option><option value="cauderan">Caudéran</option><option value="bouscat">Le Bouscat</option></select></label>
       <label>Type<select name="type"><option value="">Tous</option><option value="Appartement">Appartement</option><option value="Maison">Maison</option></select></label>
       <label>Pièces<select name="pieces"><option value="1">Toutes</option><option value="2">2 ou plus</option><option value="3">3 ou plus</option><option value="4">4 ou plus</option><option value="5">5 ou plus</option></select></label>
       <label>Budget maximum<select name="max"></select></label>

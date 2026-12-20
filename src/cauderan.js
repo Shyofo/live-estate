@@ -184,7 +184,7 @@ function etat() { const h = +hour.value, k = chosen && st?.town.homes[chosen], t
 hour.addEventListener('input', () => { st?.setHour(+hour.value); etat(); });
 
 /* --- départ --- */
-for (const k of ['projet', 'zone']) if (url.get(k)) form[k].value = url.get(k); for (const k of ['type', 'pieces', 'dpe']) if (url.get(k)) { form[k].value = url.get(k); if (form[k].selectedIndex < 0) form[k].selectedIndex = 0; }
+if (url.get('projet')) form.projet.value = url.get('projet'); for (const k of ['zone', 'type', 'pieces', 'dpe']) if (url.get(k)) { form[k].value = url.get(k); if (form[k].selectedIndex < 0) form[k].selectedIndex = 0; }
 budgets(url.get('max')); const ask = url.get('bien'); lister(); etat(); situer(44.855, 14.07);
 document.fonts.load('600 20px Figtree').catch(() => {}).then(() => requestAnimationFrame(() => setTimeout(() => {
   try { st = createStage(canvas, { ville: () => buildQuartier(geo, BIENS, { leger: innerWidth < 760 }), shadow: innerWidth < 760 ? 2048 : 4096, onSky: (a, b) => { map.style.setProperty('--sky', a); map.style.setProperty('--sky-low', b); } }); }
