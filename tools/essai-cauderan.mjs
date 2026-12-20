@@ -27,7 +27,7 @@ async function run(tag, opt) {
   if (maison) { await ouvrir(maison.id); await S('2-approche'); ok(tag + ' pas de vue si approximatif', !(await p.locator('#entrer').count())); await retour(); }
   if (defaut) { await ouvrir(defaut.id); ok(tag + ' pas de vue sans position', !(await p.locator('#entrer').count())); ok(tag + ' texte échappé', !(await p.locator('#fiche script, #fiche iframe').count())); await retour(); }
   await p.locator('#filtres [value=location]').check(); await still(); ok(tag + ' filtre louer', await p.locator('#biens li').count() === BIENS.filter(x => x.deal === 'location').length);
-  if (BIENS.length) { await p.click('#raz'); await p.selectOption('[name=dpe]', 'C'); ok(tag + ' filtre DPE', await p.locator('#biens li').count() === BIENS.filter(x => x.dpe && x.dpe <= 'C').length); await p.click('#raz'); }
+  if (BIENS.length) { await p.click('#raz'); await p.selectOption('[name=type]', 'Maison'); ok(tag + ' filtre type', await p.locator('#biens li').count() === BIENS.filter(x => x.type === 'Maison').length); await p.click('#raz'); }
   await p.locator('#heure').fill('21'); await still(); await S('3-soir'); ok(tag + ' sans débordement', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await c.close();
 }
 const T = [['pc', { viewport: { width: 1440, height: 900 } }], ['tel', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }]];

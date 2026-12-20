@@ -35,14 +35,14 @@ $('#sources').textContent = `${BIENS.length} annonces relevées via Stream Estat
 const BUDGET = { location: [700, 900, 1200, 1500], vente: [200000, 300000, 450000, 600000, 900000] };
 function budgets(keep) { const d = form.projet.value; form.max.disabled = !d; form.max.innerHTML = `<option value="">${d ? 'Sans limite' : 'Choisir un projet'}</option>` + (BUDGET[d] || []).map(n => `<option value="${n}">${euro(n)}</option>`).join(''); form.max.value = (BUDGET[d] || []).includes(+keep) ? keep : ''; }
 function lister(move) {
-  const f = form; shown = BIENS.filter(l => (!f.zone.value || l.commune === f.zone.value) && (!f.projet.value || l.deal === f.projet.value) && (!f.type.value || l.type === f.type.value) && (+f.pieces.value === 1 || (l.pieces || 0) >= +f.pieces.value) && (!f.max.value || l.prix <= +f.max.value) && (!f.dpe.value || l.dpe && l.dpe <= f.dpe.value));
+  const f = form; shown = BIENS.filter(l => (!f.zone.value || l.commune === f.zone.value) && (!f.projet.value || l.deal === f.projet.value) && (!f.type.value || l.type === f.type.value) && (+f.pieces.value === 1 || (l.pieces || 0) >= +f.pieces.value) && (!f.max.value || l.prix <= +f.max.value));
   $('#compte').textContent = shown.length ? shown.length + (shown.length > 1 ? ' biens' : ' bien') : 'Aucun bien avec ces filtres'; $('#raz').hidden = shown.length === BIENS.length;
   $('#biens').innerHTML = shown.map(l => `<li><button type="button" data-id="${esc(l.id)}" class="${l.deal}">${l.photos[0] ? `<img src="${esc(l.photos[0])}" alt="" width="300" height="300" loading="lazy">` : ''}<strong>${esc(l.nom)}</strong><span>${m2(l.m2)}${l.dpe ? ', DPE ' + esc(l.dpe) : ''}</span><b>${prix(l)}</b><small>${l.rue ? esc(l.rue) + ', ' + court(l).toLowerCase() : court(l)}</small></button></li>`).join('');
   adresse(); if (!st) return; montrer(); if (move) { cam = HOME(); apply(900); }
 }
 const surCarte = () => shown.filter(l => l.sur !== 'defaut');
 function montrer() { st.show(surCarte().map(l => l.id), chosen && st.town.homes[chosen] ? chosen : null); etiquettes(); }
-function adresse() { const p = new URLSearchParams(); for (const k of ['zone', 'projet', 'type', 'max', 'dpe']) if (form[k].value) p.set(k, form[k].value); if (+form.pieces.value > 1) p.set('pieces', form.pieces.value); if (chosen) p.set('bien', chosen); try { history.replaceState(null, '', '?' + p); } catch {} }
+function adresse() { const p = new URLSearchParams(); for (const k of ['zone', 'projet', 'type', 'max']) if (form[k].value) p.set(k, form[k].value); if (+form.pieces.value > 1) p.set('pieces', form.pieces.value); if (chosen) p.set('bien', chosen); try { history.replaceState(null, '', '?' + p); } catch {} }
 form.addEventListener('submit', e => e.preventDefault());
 form.addEventListener('change', e => { if (e.target.name === 'projet') budgets(form.max.value); lister(true); });
 $('#raz').addEventListener('click', () => { form.reset(); budgets(); lister(true); form.projet[0].focus(); });
@@ -184,7 +184,7 @@ function etat() { const h = +hour.value, k = chosen && st?.town.homes[chosen], t
 hour.addEventListener('input', () => { st?.setHour(+hour.value); etat(); });
 
 /* --- départ --- */
-if (url.get('projet')) form.projet.value = url.get('projet'); for (const k of ['zone', 'type', 'pieces', 'dpe']) if (url.get(k)) { form[k].value = url.get(k); if (form[k].selectedIndex < 0) form[k].selectedIndex = 0; }
+if (url.get('projet')) form.projet.value = url.get('projet'); for (const k of ['zone', 'type', 'pieces']) if (url.get(k)) { form[k].value = url.get(k); if (form[k].selectedIndex < 0) form[k].selectedIndex = 0; }
 budgets(url.get('max')); const ask = url.get('bien'); lister(); etat(); situer(44.855, 14.07);
 document.fonts.load('600 20px Figtree').catch(() => {}).then(() => requestAnimationFrame(() => setTimeout(() => {
   try { st = createStage(canvas, { ville: () => buildQuartier(geo, BIENS, { leger: innerWidth < 760 }), shadow: innerWidth < 760 ? 2048 : 4096, onSky: (a, b) => { map.style.setProperty('--sky', a); map.style.setProperty('--sky-low', b); } }); }
