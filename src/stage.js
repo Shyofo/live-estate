@@ -111,8 +111,7 @@ export function createStage(canvas, { shadow = 4096, keep = false, onSky, ville 
   };
   Object.defineProperty(api, 'inside', { get: () => inside });
 
-  api.show = (ids, chosen) => { const vus = new Set([town.homes[chosen]?.zone]); for (const k in town.homes) { const o = town.homes[k]; o.g.visible = ids.includes(k) && k !== inside; if (o.zone && k !== chosen && o.g.visible) { if (vus.has(o.zone)) o.g.visible = false; else vus.add(o.zone); } o.mat.color.set(COL_OF[k]); if (chosen && k !== chosen) o.mat.color.lerp(new T.Color('#dfe4e6'), .55); } gl.shadowMap.needsUpdate = true; api.request(); };
-  const COL_OF = Object.fromEntries(Object.entries(town.homes).map(([k, o]) => [k, o.mat.color.getHex()]));
+  api.show = (ids, chosen) => { const vus = new Set([town.homes[chosen]?.zone]); for (const k in town.homes) { const o = town.homes[k]; o.g.visible = ids.includes(k) && k !== inside; if (o.zone && k !== chosen && o.g.visible) { if (vus.has(o.zone)) o.g.visible = false; else vus.add(o.zone); } o.mat.color.set(o.teinte ??= o.mat.color.getHex()); if (chosen && k !== chosen) o.mat.color.lerp(new T.Color('#dfe4e6'), .55); } gl.shadowMap.needsUpdate = true; api.request(); };
   api.project = p => { const q = p.clone().project(cam); return { x: (q.x / 2 + .5) * w, y: (.5 - q.y / 2) * h, z: q.z }; };
   const ray = new T.Raycaster();
   api.hit = (x, y) => { ray.setFromCamera(new T.Vector2(x / w * 2 - 1, 1 - y / h * 2), cam); ray.far = Infinity; const o = ray.intersectObjects([...murs, ...Object.values(town.homes).filter(k => k.g.visible).map(k => k.g)], true)[0]; return o?.object.userData.id || (o && o.object.parent?.children[0]?.userData.id); };

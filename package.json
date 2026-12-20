@@ -11,7 +11,8 @@
     "collecte": "node tools/collecte.mjs",
     "dpe": "node tools/dpe.mjs",
     "tri": "node tools/tri.mjs",
-    "maj": "npm run collecte && npm run tri && npm run build:cauderan"
+    "maj": "npm run collecte && npm run tri && npm run build:cauderan",
+    "veille": "node tools/veille.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

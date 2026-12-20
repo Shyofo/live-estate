@@ -24,8 +24,14 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};
 const byId = id => BIENS.find(l => l.id === id), prix = l => euro(l.prix) + (l.deal === 'location' ? ' par mois' : ''), m2 = n => n.toLocaleString('fr-FR') + ' m²';
 const surface = l => l.type === 'Chambre' && l.m2 > 25 ? `Logement partagé de ${m2(l.m2)}` : m2(l.m2);
 const ordre = { verifie: 0, probable: 1, approche: 2, defaut: 3 };
+const signe = l => [l.sur, l.bat, l.x, l.z, l.etage, l.dernier, l.deal].join(); // ce qui se voit en 3D
+function preparer() {
 for (const l of BIENS) { if (l.jumeau && byId(l.jumeau)?.dernier) l.dernier = true; l.nom = l.type === 'Chambre' ? /co-?loc|co-?living/i.test(l.titre + l.texte) ? 'Chambre en colocation' : 'Chambre' : `${l.type} ${l.pieces ? l.pieces + (l.pieces > 1 ? ' pièces' : ' pièce') : ''}`.trim(); }
-BIENS.sort((a, b) => ordre[a.sur] - ordre[b.sur] || a.prix - b.prix);
+for (const l of BIENS) if (l.sur !== 'defaut' && !l.rue) { l.rue = rueProche(geo, l.x, l.z); l.repere = geo.lieux.filter(q => q.k !== 'service').map(q => ({ n: q.n, d: Math.hypot(q.x - l.x, q.z - l.z) })).sort((a, b) => a.d - b.d)[0]; }
+BIENS.sort((a, b) => b.nouveau - a.nouveau || ordre[a.sur] - ordre[b.sur] || a.prix - b.prix);
+$('#sources').textContent = `${BIENS.length} biens : ${BIENS.filter(b => !b.origine).length} via Stream Estate, ${BIENS.filter(b => b.origine).length} relevés sur les sites d’agences. ${geo.sources} Les toits, couleurs et fenêtres sont inventés, et le terrain est à plat. Essai local, non publié.`;
+}
+preparer();
 const COURT = { verifie: 'Immeuble identifié', probable: 'Immeuble probable', approche: 'Position approximative', defaut: 'Sans position fiable' };
 const VILLES = { cauderan: 'Caudéran', bouscat: 'Le Bouscat', autre: 'Bordeaux' }, sansLieu = l => l.sur === 'defaut' && (l.origine || l.flouPar);
 const court = l => sansLieu(l) ? `${l.secteur || VILLES[l.commune]}, ${l.flouPar === 'dehors' ? 'hors de la carte 3D' : 'adresse non précisée'}` : l.type === 'Maison' ? COURT[l.sur].replace('Immeuble', 'Maison').replace('identifié', 'identifiée') : COURT[l.sur];
@@ -33,10 +39,8 @@ const LONG = {
   verifie: 'Le point de l’annonce tombe sur ce bâtiment, et sa taille correspond au bien.', probable: 'C’est le bâtiment le plus proche du point indiqué qui correspond à l’étage et à la surface. À confirmer avec l’agence.',
   approche: 'Le bien est près du cercle. Les données ne permettent pas de désigner un bâtiment.', defaut: 'Plusieurs annonces sans rapport partagent le même point, ou l’annonce cite un autre secteur. Ce bien n’est donc pas placé sur la carte.'
 };
-for (const l of BIENS) if (l.sur !== 'defaut') { l.rue = rueProche(geo, l.x, l.z); l.repere = geo.lieux.filter(q => q.k !== 'service').map(q => ({ n: q.n, d: Math.hypot(q.x - l.x, q.z - l.z) })).sort((a, b) => a.d - b.d)[0]; }
 const metres = d => d < 1000 ? Math.round(d / 10) * 10 + '\u00a0m' : (d / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + '\u00a0km';
 const etage = n => n === 0 ? 'Rez-de-chaussée' : n === 1 ? '1er étage' : n + 'e étage';
-$('#sources').textContent = `${BIENS.length} biens : ${BIENS.filter(b => !b.origine).length} via Stream Estate, ${BIENS.filter(b => b.origine).length} relevés sur les sites d’agences${PLUS.releve ? ' le ' + new Date(PLUS.releve).toLocaleDateString('fr-FR') : ''}. ${geo.sources} Les toits, couleurs et fenêtres sont inventés, et le terrain est à plat. Essai local, non publié.`;
 
 /* --- filtres et liste --- */
 const BUDGET = { location: [700, 900, 1200, 1500], vente: [200000, 300000, 450000, 600000, 900000] };
@@ -44,8 +48,17 @@ function budgets(keep) { const d = form.projet.value; form.max.disabled = !d; fo
 function lister(move) {
   const f = form; shown = BIENS.filter(l => (!f.zone.value || l.commune === f.zone.value) && (!f.projet.value || l.deal === f.projet.value) && (!f.type.value || l.type === f.type.value) && (+f.pieces.value === 1 || (l.pieces || 0) >= +f.pieces.value) && (!f.max.value || l.prix <= +f.max.value));
   $('#compte').textContent = shown.length ? shown.length + (shown.length > 1 ? ' biens' : ' bien') : 'Aucun bien avec ces filtres'; $('#raz').hidden = shown.length === BIENS.length;
-  $('#biens').innerHTML = shown.map(l => `<li><button type="button" data-id="${esc(l.id)}" class="${l.deal}">${l.photos[0] ? `<img src="${esc(l.photos[0])}" alt="" width="300" height="300" loading="lazy">` : '<i></i>'}<strong>${esc(l.nom)}</strong><span>${surface(l)}${l.dpe ? ', DPE ' + esc(l.dpe) : ''}</span><b>${prix(l)}</b><small>${l.rue ? esc(l.rue) + ', ' + court(l).toLowerCase() : court(l)}</small>${l.alertes ? '<em>À vérifier</em>' : ''}</button></li>`).join('');
+  afficher();
   adresse(); if (!st) return; montrer(); if (move) { cam = accueil(); apply(900); }
+}
+const etiquette = l => l.alertes ? '<em>À vérifier</em>' : l.nouveau ? '<em class="neuf">Nouveau</em>' : l.ancienPrix > l.prix ? '<em class="neuf">Prix en baisse</em>' : l.prixPerime ? '<em>Prix modifié</em>' : '';
+const enListe = l => `<button type="button" data-id="${esc(l.id)}" class="${l.deal}">${l.photos[0] ? `<img src="${esc(l.photos[0])}" alt="" width="300" height="300" loading="lazy">` : '<i></i>'}<strong>${esc(l.nom)}</strong><span>${surface(l)}${l.dpe ? ', DPE ' + esc(l.dpe) : ''}</span><b>${prix(l)}</b><small>${l.rue ? esc(l.rue) + ', ' + court(l).toLowerCase() : court(l)}</small>${etiquette(l)}</button>`;
+const lignes = new Map(); // une ligne inchangée est gardée telle quelle : ni photo rechargée, ni focus perdu
+function afficher() {
+  const ul = $('#biens'), focus = document.activeElement?.closest?.('#biens button'), la = new Set(shown.map(l => l.id)); for (const id of lignes.keys()) if (!byId(id)) lignes.delete(id);
+  const l = shown.map(l => { const h = enListe(l); let o = lignes.get(l.id); if (o?.h !== h) { const li = document.createElement('li'); li.innerHTML = h; lignes.set(l.id, o = { h, li }); } return o.li; });
+  for (const li of [...ul.children]) if (!la.has(li.firstChild.dataset.id) || !l.includes(li)) li.remove(); l.forEach((li, i) => { if (ul.children[i] !== li) ul.insertBefore(li, ul.children[i] || null); });
+  if (focus && document.activeElement !== focus) ul.querySelector(`[data-id="${focus.dataset.id}"]`)?.focus({ preventScroll: true });
 }
 const surCarte = () => shown.filter(l => l.sur !== 'defaut');
 function montrer() { st.show(surCarte().map(l => l.id), chosen && st.town.homes[chosen] ? chosen : null); etiquettes(); }
@@ -74,14 +87,21 @@ function ensoleiller() { // mesuré sur les vrais volumes voisins
   const k = chosen && st?.town.homes[chosen]; soleil = k?.vue ? st.sunHours(chosen) : []; const d = $('#soleil'); if (d) d.textContent = soleil.length ? `${heures(soleil.length / 4)} sur cette façade le 21 juin${plages(soleil) ? ', ' + plages(soleil) : ''}` : 'Pas de soleil direct sur cette façade le 21 juin'; etat();
 }
 function choisir(id, focus = true) {
-  const l = byId(id); if (!l) return; if (st?.inside) dehors(true); chosen = id; liste.hidden = true; fiche.hidden = false; fiche.className = l.deal;
+  const l = byId(id); if (!l) return; if (st?.inside) dehors(true); chosen = id; liste.hidden = true; fiche.hidden = false; remplir(l);
+  $('.panel').scrollTop = 0; if (focus) fiche.focus({ preventScroll: true }); adresse(); etat(); const k = st?.town.homes[id];
+  if (st) { if (!shown.includes(l)) shown = [...shown, l]; montrer(); if (k) { k.use?.(0); cam = viser(id); ensoleiller(); } else cam = accueil(); apply(1200); }
+}
+function remplir(l) {
+  const id = l.id; fiche.className = l.deal;
   const k = st?.town.homes[id], j = l.jumeau && byId(l.jumeau), sites = l.annonces.filter(a => a.url), noms = [...new Set(l.agences)].filter(n => !/^(Annonceur|Proposé par)/.test(n));
   fiche.innerHTML = `<button class="back" type="button">Retour aux résultats</button>${l.photos.length ? `<div class="photos" tabindex="0" role="group" aria-label="Photos de l’annonce">${l.photos.map((p, i) => `<img src="${esc(p)}" alt="Photo ${i + 1} de l’annonce" width="640" height="480" loading="${i ? 'lazy' : 'eager'}">`).join('')}</div>` : ''}
   <h1 id="fiche-nom" class="ts-title">${esc(l.nom)}${l.type === 'Chambre' && l.m2 > 25 ? '' : ', ' + m2(l.m2)}</h1><div><p class="price">${prix(l)}</p><p>${l.deal === 'vente' ? euro(l.prix / l.m2) + ' le m²' : l.charges === true ? 'Charges comprises' : l.charges === false ? 'Hors charges' : 'Charges non précisées'}</p></div>
   ${k?.vue ? '<button id="entrer" class="ts-button" type="button">Voir depuis la fenêtre</button>' : ''}
+  ${l.parti ? '<div class="alerte parti"><strong>Cette annonce n’est plus en ligne</strong>Elle quittera la liste quand tu fermeras cette fiche.</div>' : ''}
+  ${l.prixPerime ? '<div class="alerte perime"><strong>Le prix a changé</strong>L’annonceur l’a modifié depuis notre relevé. Le nouveau prix est sur l’annonce d’origine.</div>' : ''}
   ${l.alertes ? `<div class="alerte"><strong>À vérifier avant de contacter</strong><ul>${l.alertes.map(a => `<li>${esc(a[0].toUpperCase() + a.slice(1))}</li>`).join('')}</ul></div>` : ''}
   <div class="position"><strong>${court(l)}</strong>${sansLieu(l) ? l.flouPar === 'dehors' ? 'Ce bien se trouve en dehors de la partie modélisée en 3D.' : 'L’annonce ne donne pas d’adresse assez précise pour placer ce bien sur la carte 3D.' : l.preuve && l.sur === 'approche' ? 'Le cercle entoure l’adresse probable, retrouvée en comparant l’annonce aux diagnostics publics de l’ADEME.' : LONG[l.sur]}${l.bat !== null && !k?.vue && st ? ' L’étage n’est pas indiqué, la vue depuis la fenêtre n’est donc pas proposée.' : ''}</div>
-  <dl>${l.rue ? ligne(l.bat === null ? 'Autour de' : 'Rue proche', l.rue) + ligne('Repère', `${l.repere.n}, à ${l.bat === null ? 'environ ' : ''}${metres(l.repere.d)}`) : ''}${l.type === 'Chambre' && l.m2 > 25 ? ligne('Surface', surface(l)) : ''}${l.particulier ? ligne('Contact', 'annonce publiée par un particulier') : ''}${ligne('Étage', l.etage === null ? null : etage(l.etage) + (l.dernier ? ', le dernier' : ''))}${ligne('Chambres', l.chambres)}${ligne('Terrain', l.terrain && m2(l.terrain))}${ligne('DPE', l.dpe && l.dpe + (l.ges ? `, gaz à effet de serre ${l.ges}` : ''))}${ligne('Contrôle', l.preuve && `un diagnostic public du ${new Date(l.preuve.date).toLocaleDateString('fr-FR')} correspond`)}${ligne('Construction', l.annee)}${ligne('En plus', l.plus.join(', '))}${k?.vue ? '<dt>Soleil</dt><dd id="soleil"></dd>' : ''}</dl>
+  <dl>${ligne('Prix précédent', l.ancienPrix && euro(l.ancienPrix))}${ligne('Publié le', l.publie && new Date(l.publie).toLocaleDateString('fr-FR'))}${l.rue ? ligne(l.bat === null ? 'Autour de' : 'Rue proche', l.rue) + ligne('Repère', `${l.repere.n}, à ${l.bat === null ? 'environ ' : ''}${metres(l.repere.d)}`) : ''}${l.type === 'Chambre' && l.m2 > 25 ? ligne('Surface', surface(l)) : ''}${l.particulier ? ligne('Contact', 'annonce publiée par un particulier') : ''}${ligne('Étage', l.etage === null ? null : etage(l.etage) + (l.dernier ? ', le dernier' : ''))}${ligne('Chambres', l.chambres)}${ligne('Terrain', l.terrain && m2(l.terrain))}${ligne('DPE', l.dpe && l.dpe + (l.ges ? `, gaz à effet de serre ${l.ges}` : ''))}${ligne('Contrôle', l.preuve && `un diagnostic public du ${new Date(l.preuve.date).toLocaleDateString('fr-FR')} correspond`)}${ligne('Construction', l.annee)}${ligne('En plus', l.plus.join(', '))}${k?.vue ? '<dt>Soleil</dt><dd id="soleil"></dd>' : ''}</dl>
   ${j ? `<p>Une autre fiche décrit sans doute le même appartement à <b>${euro(j.prix)}</b>. <button class="back" id="jumeau" type="button">Voir cette fiche</button></p>` : ''}
   <details><summary>Texte de l’annonce</summary><p><b>${esc(l.titre)}</b>\n${esc(l.texte)}</p></details>
   ${noms.length ? `<div><h2>Annonceurs</h2><ul>${noms.map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>` : ''}
@@ -89,10 +109,8 @@ function choisir(id, focus = true) {
   <p class="note">Vu en ligne le ${new Date(l.vu).toLocaleDateString('fr-FR')}.</p>`;
   fiche.querySelector('.back').addEventListener('click', retour); $('#entrer')?.addEventListener('click', () => st.inside ? dehors() : dedans()); $('#jumeau')?.addEventListener('click', () => choisir(j.id));
   for (const i of fiche.querySelectorAll('.photos img')) i.addEventListener('error', () => i.remove());
-  $('.panel').scrollTop = 0; if (focus) fiche.focus({ preventScroll: true }); adresse(); etat();
-  if (st) { if (!shown.includes(l)) shown = [...shown, l]; montrer(); if (k) { k.use?.(0); cam = viser(id); ensoleiller(); } else cam = accueil(); apply(1200); }
 }
-function fermer() { if (st?.inside) dehors(true); chosen = null; fiche.hidden = true; liste.hidden = false; }
+function fermer() { if (st?.inside) dehors(true); chosen = null; fiche.hidden = true; liste.hidden = false; if (retenu) { retenu = false; actualiser(recu); } }
 function retour() { const id = chosen; fermer(); lister(true); etat(); const b = $(`#biens [data-id="${id}"]`) || form.projet[0]; b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); }
 function fondu(swap, then) { if (calm.matches) { swap(); then?.(); return; } veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, fill: 'forwards' }).onfinish = () => { swap(); veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, fill: 'forwards' }); then?.(); }; }
 function dedans() {
@@ -237,12 +255,40 @@ function gestes() {
 function etat() { const h = +hour.value, k = chosen && st?.town.homes[chosen], t = k?.vue ? (soleil.some(q => h >= q && h < q + .25) ? 'façade au soleil' : 'façade à l’ombre') : 'le 21 juin'; $('#heure-texte').textContent = heures(h); $('#etat').textContent = t; hour.setAttribute('aria-valuetext', heures(h) + ', ' + t); }
 hour.addEventListener('input', () => { st?.setHour(+hour.value); etat(); });
 
+/* --- en direct : le serveur local (tools/veille.mjs) prévient, seules les différences sont appliquées --- */
+let recu = null, retenu = false;
+function actualiser(d) {
+  recu = d; const neuf = reunir(d.biens, d.offres), avant = new Map(BIENS.map(l => [l.id, l])), vus = new Map([...avant].map(([i, l]) => [i, signe(l)])), tenu = chosen && avant.get(chosen), contenu = tenu && fiche.innerHTML.length + JSON.stringify([tenu.prix, tenu.alertes, tenu.annonces, tenu.parti, tenu.prixPerime]);
+  for (const l of neuf) { const a = avant.get(l.id); if (a && a.x === l.x && a.z === l.z) { l.rue = a.rue; l.repere = a.repere; } if (l.jumeau && neuf.find(j => j.id === l.jumeau)?.dernier) l.dernier = true; }
+  if (tenu) { // la fiche ouverte ne disparaît pas sous les yeux, et son bâtiment ne bouge pas
+    const i = neuf.findIndex(l => l.id === chosen), n = neuf[i]; if (!n) { neuf.push({ ...tenu, parti: true }); retenu = true; } else if (signe(n) !== signe(tenu)) { neuf[i] = { ...tenu, parti: false, prix: n.prix, ancienPrix: n.ancienPrix, alertes: n.alertes, annonces: n.annonces, prixPerime: n.prixPerime }; retenu = true; }
+  }
+  const la = new Set(neuf.filter(l => !l.parti).map(l => l.id)), bilan = { plus: [...la].filter(i => !avant.has(i)).length, moins: [...avant].filter(([i, l]) => !la.has(i) && !l.parti).length, prix: neuf.filter(l => avant.has(l.id) && avant.get(l.id).prix !== l.prix).length };
+  BIENS.splice(0, BIENS.length, ...neuf); preparer();
+  if (st) { const carte = new Map(BIENS.filter(l => l.sur !== 'defaut').map(l => [l.id, l])); for (const id of Object.keys(st.town.homes)) if (!carte.has(id) || vus.get(id) !== signe(carte.get(id))) st.town.oter(id); for (const [id, l] of carte) if (!st.town.homes[id]) st.town.poser(l); st.setHour(+hour.value); }
+  const panneau = $('.panel'), y = panneau.scrollTop, repere = !liste.hidden && y > 0 && [...$('#biens').children].find(e => e.getBoundingClientRect().bottom > panneau.getBoundingClientRect().top), haut = repere && repere.getBoundingClientRect().top, rid = repere && repere.firstChild.dataset.id;
+  lister(); if (chosen) { const l = byId(chosen); if (!shown.includes(l)) { shown = [...shown, l]; if (st) montrer(); } if (contenu && JSON.stringify([tenu.prix, tenu.alertes, tenu.annonces, tenu.parti, tenu.prixPerime]) !== JSON.stringify([l.prix, l.alertes, l.annonces, l.parti, l.prixPerime])) { const dansFiche = fiche.contains(document.activeElement); remplir(l); if (st?.inside && $('#entrer')) $('#entrer').textContent = 'Revenir dehors'; if (dansFiche) fiche.focus({ preventScroll: true }); if (st?.town.homes[chosen]) ensoleiller(); } panneau.scrollTop = y; }
+  else if (repere) { const e = $(`#biens [data-id="${rid}"]`); if (e) panneau.scrollTop += e.getBoundingClientRect().top - haut; } // la lecture de la liste ne saute pas
+  return bilan;
+}
+const moment = d => { const t = new Date(d), h = t.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', ' h '); return t.toDateString() === new Date().toDateString() ? `à ${h}` : `le ${t.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} à ${h}`; };
+function direct() {
+  const p = $('#direct'), q = $('#direct-texte'), f = $('#fraiche'); if (!/^https?:$/.test(location.protocol)) { p.className = 'note'; q.textContent = PLUS.releve ? `Relevé du ${new Date(PLUS.releve).toLocaleDateString('fr-FR')}. Lance Survol en direct pour suivre les annonces.` : ''; return; }
+  let version = null, dernier = null, chargement = false, suite = false; const s = (n, t, v = t + 's') => n ? `${n} ${n > 1 ? v : t}` : '';
+  const montre = ok => { p.className = ok && !dernier?.panne ? 'vit' : 'arret'; const le = [dernier?.api, dernier?.sites].filter(Boolean).sort().at(-1); q.textContent = !ok ? `Mise à jour interrompue${le ? `, dernière vérification ${moment(le)}` : ''}` : dernier.panne ? `Stream Estate ne répond pas${dernier.api ? `, dernière vérification ${moment(dernier.api)}` : ''}` : le ? `En direct, vérifié ${moment(le)}` : 'En direct, première vérification en cours'; };
+  const charger = async () => {
+    if (chargement) { suite = true; return; } chargement = true;
+    try { do { suite = false; const r = await fetch('/api/biens', { cache: 'no-store' }); if (!r.ok) throw Error(r.status); const d = await r.json(), premiere = !version, b = actualiser(d); version = r.headers.get('X-Version'); const t = [s(b.plus, 'bien ajouté', 'biens ajoutés'), s(b.moins, 'bien retiré', 'biens retirés'), s(b.prix, 'prix modifié', 'prix modifiés')].filter(Boolean).join(', '); if (!premiere && t) f.textContent = `${t} ${moment(Date.now())}`; } while (suite); } catch (e) { console.warn('Mise à jour impossible', e); } finally { chargement = false; }
+  };
+  const flux = new EventSource('/api/flux'); flux.onmessage = e => { dernier = JSON.parse(e.data); montre(true); $('#attente').textContent = dernier.attente ? `${s(dernier.attente, 'nouveau bien repéré', 'nouveaux biens repérés')}, pas encore récupéré${dernier.attente > 1 ? 's' : ''}` : ''; if (dernier.version !== version) charger(); }; flux.onerror = () => montre(false);
+}
+
 /* --- départ --- */
 if (url.get('projet')) form.projet.value = url.get('projet'); for (const k of ['zone', 'type', 'pieces']) if (url.get(k)) { form[k].value = url.get(k); if (form[k].selectedIndex < 0) form[k].selectedIndex = 0; }
 budgets(url.get('max')); const ask = url.get('bien'); lister(); etat(); situer(44.855, 14.07);
 document.fonts.load('600 20px Figtree').catch(() => {}).then(() => requestAnimationFrame(() => setTimeout(() => {
   try { st = createStage(canvas, { ville: () => buildQuartier(geo, BIENS, { leger: innerWidth < 760 }), shadow: innerWidth < 760 ? 2048 : 4096, onSky: (a, b) => { map.style.setProperty('--sky', a); map.style.setProperty('--sky-low', b); } }); }
-  catch (e) { console.error(e); map.classList.add('indoors'); $('.controls').hidden = true; $('.hourbar').hidden = true; $('#sans3d').hidden = false; if (ask) choisir(ask); return; }
-  st.after.push(placer); st.setHour(+hour.value); st.size(map.clientWidth, map.clientHeight); cam = HOME(); poserReperes(); st.set(st.orbit(cam)); gestes(); lister(); if (ask) choisir(ask, false); document.documentElement.classList.add('has-3d');
+  catch (e) { console.error(e); map.classList.add('indoors'); $('.controls').hidden = true; $('.hourbar').hidden = true; $('#sans3d').hidden = false; if (ask) choisir(ask); direct(); return; }
+  st.after.push(placer); st.setHour(+hour.value); st.size(map.clientWidth, map.clientHeight); cam = HOME(); poserReperes(); st.set(st.orbit(cam)); gestes(); lister(); if (ask) choisir(ask, false); document.documentElement.classList.add('has-3d'); direct();
   new ResizeObserver(() => { coinsVus = null; const w = map.clientWidth, h = map.clientHeight; if (w === st.w && h === st.h) return; st.size(w, h); if (!chosen) { cam = accueil(); apply(); } st.draw(); }).observe(map);
 })));

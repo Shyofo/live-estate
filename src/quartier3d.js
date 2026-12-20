@@ -113,12 +113,12 @@ export function buildQuartier(geo, biens, { leger = false } = {}) {
 
   /* les biens */
   const homes = {}, empiles = {}, route = (x, z) => Math.min(...geo.rues.map(r => Math.min(...r.p.slice(1).map((b, i) => distSeg(x, z, r.p[i], b)))));
-  for (const l of biens) {
-    if (l.sur === 'defaut') continue; const color = COL[l.deal], mat = new T.MeshStandardMaterial({ color, roughness: .7, emissive: color, emissiveIntensity: .12 }), gr = new T.Group(); group.add(gr);
-    const cle = l.bat === null ? Math.round(l.x / 12) + ',' + Math.round(l.z / 12) : 'b' + l.bat, rang = empiles[cle] = (empiles[cle] ?? -1) + 1;
+  const poser = l => {
+    if (l.sur === 'defaut') return; const color = COL[l.deal], mat = new T.MeshStandardMaterial({ color, roughness: .7, emissive: color, emissiveIntensity: .12 }), gr = new T.Group(); group.add(gr);
+    const cle = l.bat === null ? Math.round(l.x / 12) + ',' + Math.round(l.z / 12) : 'b' + l.bat, pris = empiles[cle] ??= new Set(); let rang = 0; while (pris.has(rang)) rang++; pris.add(rang); const pile = { cle, rang };
     if (l.bat === null) {
       Object.assign(mat, { transparent: true, opacity: .42, depthWrite: false }); const d = new T.Mesh(new T.CircleGeometry(30, 48).rotateX(-Math.PI / 2), mat); d.position.set(l.x, .25 + rang * .04, l.z); d.userData.id = l.id; gr.add(d);
-      const m = mat4(l.x, 0, l.z, 0); homes[l.id] = { zone: cle, b: { w: 4, d: 0, h: 8, kind: 'approche', m }, g: gr, mat, approx: true, n: V(0, 0, 1), off: 0, floorY: 1, front: V(l.x, 4, l.z), top: V(l.x, 17 + rang * 13, l.z), at: (x, y, z) => V(x, y, z).applyMatrix4(m) }; continue;
+      const m = mat4(l.x, 0, l.z, 0); homes[l.id] = { pile, zone: cle, b: { w: 4, d: 0, h: 8, kind: 'approche', m }, g: gr, mat, approx: true, n: V(0, 0, 1), off: 0, floorY: 1, front: V(l.x, 4, l.z), top: V(l.x, 17 + rang * 13, l.z), at: (x, y, z) => V(x, y, z).applyMatrix4(m) }; return;
     }
     const b = B[l.bat], et = l.etage ?? 0, sup = l.dernier && b.h / (et + 1) <= 3.7 ? et + 1 : b.n, fh = b.h / sup, connu = l.etage !== null, y0 = connu ? et * fh + .05 : .1, y1 = connu ? Math.min(b.h, y0 + fh) - .05 : b.h - .05;
     const p = decale(b.p, .22) || b.p, H = new Solid(), c = new T.Color('#fff'); murs(H, p, p, y0, y1, c, c); couvercle(H, p, [], y1, c); const box = H.mesh(mat); box.userData.id = l.id; gr.add(box);
@@ -126,10 +126,12 @@ export function buildQuartier(geo, biens, { leger = false } = {}) {
     // côté rue d'abord, puis les autres façades dégagées
     const libres = b.cotes.filter(k => k.L >= 3 && k.gene < (connu ? et * fh + 1 : 3)).map(k => ({ ...k, r: route(k.x, k.z) })).sort((a, d) => a.r - d.r), sides = []; for (const k of [libres[0], ...libres.slice(1).sort((a, d) => d.L - a.L)]) if (k && sides.length < 4 && sides.every(s => s.nx * k.nx + s.nz * k.nz < .5)) sides.push(k);
     if (!sides.length) sides.push(b.cotes.reduce((a, d) => d.L > a.L ? d : a));
-    const h = homes[l.id] = { zone: cle + '/' + l.etage, g: gr, mat, off: 0, floorY: et * fh + .45, sides: sides.length, vue: connu };
+    const h = homes[l.id] = { pile, zone: cle + '/' + l.etage, g: gr, mat, off: 0, floorY: et * fh + .45, sides: sides.length, vue: connu };
     h.use = i => { const k = sides[i]; h.side = i; h.b = { w: k.L, d: 0, h: b.h, kind: 'reel', m: k.m, rot: Math.atan2(k.nx, k.nz) }; h.roomW = Math.min(1, k.L / 6.1); h.n = V(k.nx, 0, k.nz); h.at = (x, y, z) => V(x, y, z).applyMatrix4(k.m); h.front = h.at(0, (y0 + y1) / 2, 0); h.top = h.at(0, b.top + 1.5 + rang * 9, -Math.min(4, k.L / 2)); };
     h.use(0);
-  }
+  };
+  const oter = id => { const h = homes[id]; if (!h) return; empiles[h.pile.cle].delete(h.pile.rang); h.g.traverse(o => { if (o.geometry && o.geometry !== plane) o.geometry.dispose(); }); h.mat.dispose(); h.g.removeFromParent(); delete homes[id]; };
+  for (const l of biens) poser(l);
   // de très loin, les troncs ne se voient pas
-  return { detail: dist => { for (const t of troncs) t.visible = dist < 900; }, group, solids, crown, lit, homes, size: { W: 2 * DX, D: 2 * DZ, haut: 14 }, rayon: Math.ceil(Math.hypot(DX, DZ)) + 20, plat: true };
+  return { detail: dist => { for (const t of troncs) t.visible = dist < 900; }, group, solids, crown, lit, homes, poser, oter, size: { W: 2 * DX, D: 2 * DZ, haut: 14 }, rayon: Math.ceil(Math.hypot(DX, DZ)) + 20, plat: true };
 }

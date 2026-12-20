@@ -49,3 +49,7 @@
 #biens em { grid-column: 2; font-style: normal; font-size: 1rem; font-weight: 600; color: #7a4a00; } #biens button:has(em) img { grid-row: 1 / 6; }
 .alerte { background: #fff0cc; border-radius: .8rem; padding: .9rem 1.1rem; } .alerte strong { display: block; font-weight: 640; } #fiche .alerte ul { list-style: disc; padding-left: 1.2rem; }
 #biens i { grid-column: 1; grid-row: 1 / 5; aspect-ratio: 1; border-radius: .55rem; background: var(--mist); } #biens button:hover i { background: #fff; }
+
+/* en direct */
+#direct { line-height: 1.4; margin-top: 1rem; } #direct p:empty { display: none; } #direct.vit #direct-texte, #fraiche { font-weight: 600; } #attente { color: var(--soft); } #direct.arret #direct-texte { font-weight: 600; color: #7a4a00; }
+#biens .neuf { color: #17663f; }

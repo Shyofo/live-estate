@@ -7,6 +7,7 @@
 // npm run annonces -- tout locations 234            récupère toutes les locations des deux communes, jamais plus que le plafond indiqué, sans repayer celles qu'on a (ventes : tout ventes N)
 // La clé est lue dans .env et n'est jamais envoyée au navigateur ni enregistrée ailleurs.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { sansContacts } from './api.mjs';
 
 const MAX = 50, zone = process.argv[2] === 'zone', tout = process.argv[2] === 'tout', n = process.argv[2] === undefined || zone || tout ? 0 : Number(process.argv[2]);
 const stop = m => { console.error(m); process.exit(1); };
@@ -40,8 +41,6 @@ async function chercher(type, size, lieu = ZONE, sauf = [], page = 1) {
   if (!r.ok) stop(`Réponse ${r.status} pour ${type} : ${texte.slice(0, 600)}`);
   return JSON.parse(texte);
 }
-// Les coordonnées des annonceurs ne servent pas à la carte : on ne les garde pas.
-const sansContacts = v => Array.isArray(v) ? v.map(sansContacts) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => !/contact|e-?mail|phone/i.test(k)).map(([k, x]) => [k, sansContacts(x)])) : v;
 
 mkdirSync('donnees', { recursive: true });
 if (tout) {

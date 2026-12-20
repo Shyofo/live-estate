@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { pathToFileURL } from 'node:url';
+import { ecrire } from './api.mjs';
 
 const UA = 'Mozilla/5.0 (compatible; CollecteurPersonnel/0.1)', dodo = ms => new Promise(r => setTimeout(r, ms)), JOUR = 864e5;
 const SECTEUR = /bouscat|cauderan|caud%C3%A9ran|33110|33200/i;
@@ -95,7 +96,7 @@ async function visiter([site, hote, motif, tout], base, bilan) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  mkdirSync(DIR, { recursive: true }); const F = 'donnees/collecte.json', base = existsSync(F) ? JSON.parse(readFileSync(F, 'utf8')) : {}, bilan = {}, garder = () => writeFileSync(F, JSON.stringify(base, null, 1));
+  mkdirSync(DIR, { recursive: true }); const F = 'donnees/collecte.json', base = existsSync(F) ? JSON.parse(readFileSync(F, 'utf8')) : {}, bilan = {}, garder = () => ecrire(F, base);
   if (process.argv[2] === 'relire') { for (const a of Object.values(base)) if (!a.retire && existsSync(fichier(a.url))) Object.assign(a, lirePage(gunzipSync(readFileSync(fichier(a.url))).toString('utf8'), a.url, a.site)); }
   else { const t = setInterval(garder, 20000); await Promise.all(SITES.map(s => visiter(s, base, bilan))); clearInterval(t); console.table(bilan); }
   garder(); const L = Object.values(base), ici = L.filter(a => a.commune && !a.autre && !a.retire), dispo = ici.filter(a => !a.etat);
