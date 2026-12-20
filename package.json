@@ -7,7 +7,11 @@
     "images": "node tools/bake.mjs",
     "annonces": "node tools/annonces.mjs",
     "build:cauderan": "esbuild src/cauderan.js --bundle --minify --format=iife --outdir=assets --entry-names=[name].bundle",
-    "quartier": "node tools/quartier.mjs"
+    "quartier": "node tools/quartier.mjs",
+    "collecte": "node tools/collecte.mjs",
+    "dpe": "node tools/dpe.mjs",
+    "tri": "node tools/tri.mjs",
+    "maj": "npm run collecte && npm run tri && npm run build:cauderan"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

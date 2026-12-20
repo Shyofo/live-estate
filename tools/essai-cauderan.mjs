@@ -3,7 +3,8 @@
 import { chromium } from 'playwright-core';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-const BIENS = JSON.parse(readFileSync('donnees/biens.json', 'utf8')), OUT = '.essais/cauderan/'; mkdirSync(OUT, { recursive: true });
+import { reunir } from '../src/offres.js';
+const lire = f => JSON.parse(readFileSync(f, 'utf8')), PLUS = lire('donnees/offres.json'), BIENS = reunir(lire('donnees/biens.json'), PLUS), OUT = '.essais/cauderan/'; mkdirSync(OUT, { recursive: true });
 const erreurs = [];
 let b; for (const channel of ['chrome', 'msedge']) try { b = await chromium.launch({ channel, args: ['--ignore-gpu-blocklist', '--use-angle=d3d11'] }); break; } catch {}
 let echec = 0; const ok = (n, c, x = '') => { if (!c) echec++; console.log(c ? 'OK  ' : 'FAIL', n, x); };
@@ -26,6 +27,8 @@ async function run(tag, opt) {
   }
   if (maison) { await ouvrir(maison.id); await S('2-approche'); ok(tag + ' pas de vue si approximatif', !(await p.locator('#entrer').count())); await retour(); }
   if (defaut) { await ouvrir(defaut.id); ok(tag + ' pas de vue sans position', !(await p.locator('#entrer').count())); ok(tag + ' texte échappé', !(await p.locator('#fiche script, #fiche iframe').count())); await retour(); }
+  const agence = BIENS.find(b => b.origine && b.sur === 'defaut'), trouve = BIENS.find(b => b.origine && b.sur === 'approche'), douteux = BIENS.find(b => b.alertes);
+  for (const [n, l] of [['agence', agence], ['placé par agence', trouve], ['à vérifier', douteux]]) if (l) { await ouvrir(l.id); await S('5-' + n.replace(/\W+/g, '-')); ok(`${tag} bien ${n}`, await p.locator('#fiche h1').isVisible() && (await p.locator('.alerte').count() === 1) === !!l.alertes && (!l.origine || await p.locator('#fiche a[href^=https]').count() > 0)); await retour(); }
   await p.locator('#filtres [value=location]').check(); await still(); ok(tag + ' filtre louer', await p.locator('#biens li').count() === BIENS.filter(x => x.deal === 'location').length);
   if (BIENS.length) { await p.click('#raz'); await p.selectOption('[name=type]', 'Maison'); ok(tag + ' filtre type', await p.locator('#biens li').count() === BIENS.filter(x => x.type === 'Maison').length); await p.click('#raz'); }
   const tape = async t => { await p.fill('#ou', t); return p.$$eval('#ou-liste li', l => l.map(e => e.innerText.replace('\n', ' / '))); }, titre = () => p.$$eval('#reperes .cible:not([hidden])', l => l.map(e => e.textContent).join()), total = () => p.locator('#biens li').count();

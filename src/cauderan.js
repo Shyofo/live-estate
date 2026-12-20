@@ -7,7 +7,11 @@ import CFG from '../tools/zones.json';
 import geo from './secteur-geo.json';
 import contourCauderan from '../tools/cauderan.json';
 import contourBouscat from '../tools/bouscat.json';
-import BIENS from '../donnees/biens.json'; // local, non publié : voir tools/annonces.mjs puis tools/quartier.mjs
+import API from '../donnees/biens.json'; // local, non publié : voir tools/annonces.mjs puis tools/quartier.mjs
+import PLUS from '../donnees/offres.json'; // local, non publié : voir tools/collecte.mjs puis tools/tri.mjs
+import { reunir } from './offres.js';
+
+const BIENS = reunir(API, PLUS);
 
 const $ = s => document.querySelector(s), R = Math.PI / 180, url = new URLSearchParams(location.search);
 const map = $('.map'), canvas = $('#maquette'), form = $('#filtres'), fiche = $('#fiche'), liste = $('#liste'), veil = $('.veil'), hour = $('#heure'), tags = $('#prix');
@@ -22,7 +26,7 @@ const ordre = { verifie: 0, probable: 1, approche: 2, defaut: 3 };
 for (const l of BIENS) { if (l.jumeau && byId(l.jumeau)?.dernier) l.dernier = true; l.nom = `${l.type} ${l.pieces ? l.pieces + (l.pieces > 1 ? ' pièces' : ' pièce') : ''}`.trim(); }
 BIENS.sort((a, b) => ordre[a.sur] - ordre[b.sur] || a.prix - b.prix);
 const COURT = { verifie: 'Immeuble identifié', probable: 'Immeuble probable', approche: 'Position approximative', defaut: 'Sans position fiable' };
-const court = l => l.type === 'Maison' ? COURT[l.sur].replace('Immeuble', 'Maison').replace('identifié', 'identifiée') : COURT[l.sur];
+const court = l => l.origine && l.sur === 'defaut' ? `${l.secteur}, adresse non précisée` : l.type === 'Maison' ? COURT[l.sur].replace('Immeuble', 'Maison').replace('identifié', 'identifiée') : COURT[l.sur];
 const LONG = {
   verifie: 'Le point de l’annonce tombe sur ce bâtiment, et sa taille correspond au bien.', probable: 'C’est le bâtiment le plus proche du point indiqué qui correspond à l’étage et à la surface. À confirmer avec l’agence.',
   approche: 'Le bien est près du cercle. Les données ne permettent pas de désigner un bâtiment.', defaut: 'Plusieurs annonces sans rapport partagent le même point, ou l’annonce cite un autre secteur. Ce bien n’est donc pas placé sur la carte.'
@@ -30,7 +34,7 @@ const LONG = {
 for (const l of BIENS) if (l.sur !== 'defaut') { l.rue = rueProche(geo, l.x, l.z); l.repere = geo.lieux.filter(q => q.k !== 'service').map(q => ({ n: q.n, d: Math.hypot(q.x - l.x, q.z - l.z) })).sort((a, b) => a.d - b.d)[0]; }
 const metres = d => d < 1000 ? Math.round(d / 10) * 10 + '\u00a0m' : (d / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + '\u00a0km';
 const etage = n => n === 0 ? 'Rez-de-chaussée' : n === 1 ? '1er étage' : n + 'e étage';
-$('#sources').textContent = `${BIENS.length} annonces relevées via Stream Estate. ${geo.sources} Les toits, couleurs et fenêtres sont inventés, et le terrain est à plat. Essai local, non publié.`;
+$('#sources').textContent = `${BIENS.length} biens : ${BIENS.filter(b => !b.origine).length} via Stream Estate, ${BIENS.filter(b => b.origine).length} relevés sur les sites d’agences${PLUS.releve ? ' le ' + new Date(PLUS.releve).toLocaleDateString('fr-FR') : ''}. ${geo.sources} Les toits, couleurs et fenêtres sont inventés, et le terrain est à plat. Essai local, non publié.`;
 
 /* --- filtres et liste --- */
 const BUDGET = { location: [700, 900, 1200, 1500], vente: [200000, 300000, 450000, 600000, 900000] };
@@ -38,7 +42,7 @@ function budgets(keep) { const d = form.projet.value; form.max.disabled = !d; fo
 function lister(move) {
   const f = form; shown = BIENS.filter(l => (!f.zone.value || l.commune === f.zone.value) && (!f.projet.value || l.deal === f.projet.value) && (!f.type.value || l.type === f.type.value) && (+f.pieces.value === 1 || (l.pieces || 0) >= +f.pieces.value) && (!f.max.value || l.prix <= +f.max.value));
   $('#compte').textContent = shown.length ? shown.length + (shown.length > 1 ? ' biens' : ' bien') : 'Aucun bien avec ces filtres'; $('#raz').hidden = shown.length === BIENS.length;
-  $('#biens').innerHTML = shown.map(l => `<li><button type="button" data-id="${esc(l.id)}" class="${l.deal}">${l.photos[0] ? `<img src="${esc(l.photos[0])}" alt="" width="300" height="300" loading="lazy">` : ''}<strong>${esc(l.nom)}</strong><span>${m2(l.m2)}${l.dpe ? ', DPE ' + esc(l.dpe) : ''}</span><b>${prix(l)}</b><small>${l.rue ? esc(l.rue) + ', ' + court(l).toLowerCase() : court(l)}</small></button></li>`).join('');
+  $('#biens').innerHTML = shown.map(l => `<li><button type="button" data-id="${esc(l.id)}" class="${l.deal}">${l.photos[0] ? `<img src="${esc(l.photos[0])}" alt="" width="300" height="300" loading="lazy">` : '<i></i>'}<strong>${esc(l.nom)}</strong><span>${m2(l.m2)}${l.dpe ? ', DPE ' + esc(l.dpe) : ''}</span><b>${prix(l)}</b><small>${l.rue ? esc(l.rue) + ', ' + court(l).toLowerCase() : court(l)}</small>${l.alertes ? '<em>À vérifier</em>' : ''}</button></li>`).join('');
   adresse(); if (!st) return; montrer(); if (move) { cam = accueil(); apply(900); }
 }
 const surCarte = () => shown.filter(l => l.sur !== 'defaut');
@@ -47,6 +51,7 @@ function adresse() { const p = new URLSearchParams(); for (const k of ['zone', '
 form.addEventListener('submit', e => e.preventDefault());
 form.addEventListener('change', e => { if (e.target.name === 'projet') budgets(form.max.value); if (e.target.name === 'zone') oublier(); lister(true); });
 $('#raz').addEventListener('click', () => { form.reset(); budgets(); lister(true); form.projet[0].focus(); });
+$('#biens').addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.style.visibility = 'hidden'; }, true);
 $('#biens').addEventListener('click', e => { const b = e.target.closest('button'); if (b) choisir(b.dataset.id); });
 for (const [n, on] of [['pointerover', true], ['pointerout', false], ['focusin', true], ['focusout', false]]) $('#biens').addEventListener(n, e => { const b = e.target.closest('button'); if (b) tagEls[b.dataset.id]?.classList.toggle('on', on); });
 
@@ -72,8 +77,9 @@ function choisir(id, focus = true) {
   fiche.innerHTML = `<button class="back" type="button">Retour aux résultats</button>${l.photos.length ? `<div class="photos" tabindex="0" role="group" aria-label="Photos de l’annonce">${l.photos.map((p, i) => `<img src="${esc(p)}" alt="Photo ${i + 1} de l’annonce" width="640" height="480" loading="${i ? 'lazy' : 'eager'}">`).join('')}</div>` : ''}
   <h1 id="fiche-nom" class="ts-title">${esc(l.nom)}, ${m2(l.m2)}</h1><div><p class="price">${prix(l)}</p><p>${l.deal === 'vente' ? euro(l.prix / l.m2) + ' le m²' : l.charges === true ? 'Charges comprises' : l.charges === false ? 'Hors charges' : 'Charges non précisées'}</p></div>
   ${k?.vue ? '<button id="entrer" class="ts-button" type="button">Voir depuis la fenêtre</button>' : ''}
-  <div class="position"><strong>${court(l)}</strong>${LONG[l.sur]}${l.bat !== null && !k?.vue && st ? ' L’étage n’est pas indiqué, la vue depuis la fenêtre n’est donc pas proposée.' : ''}</div>
-  <dl>${l.rue ? ligne(l.bat === null ? 'Autour de' : 'Rue proche', l.rue) + ligne('Repère', `${l.repere.n}, à ${l.bat === null ? 'environ ' : ''}${metres(l.repere.d)}`) : ''}${ligne('Étage', l.etage === null ? null : etage(l.etage) + (l.dernier ? ', le dernier' : ''))}${ligne('Chambres', l.chambres)}${ligne('Terrain', l.terrain && m2(l.terrain))}${ligne('DPE', l.dpe && l.dpe + (l.ges ? `, gaz à effet de serre ${l.ges}` : ''))}${ligne('Construction', l.annee)}${ligne('En plus', l.plus.join(', '))}${k?.vue ? '<dt>Soleil</dt><dd id="soleil"></dd>' : ''}</dl>
+  ${l.alertes ? `<div class="alerte"><strong>À vérifier avant de contacter</strong><ul>${l.alertes.map(a => `<li>${esc(a[0].toUpperCase() + a.slice(1))}</li>`).join('')}</ul></div>` : ''}
+  <div class="position"><strong>${court(l)}</strong>${l.origine && l.sur === 'defaut' ? 'L’agence ne donne pas d’adresse assez précise pour placer ce bien sur la carte 3D.' : l.preuve && l.sur === 'approche' ? 'Le cercle entoure l’adresse probable, retrouvée en comparant l’annonce aux diagnostics publics de l’ADEME.' : LONG[l.sur]}${l.bat !== null && !k?.vue && st ? ' L’étage n’est pas indiqué, la vue depuis la fenêtre n’est donc pas proposée.' : ''}</div>
+  <dl>${l.rue ? ligne(l.bat === null ? 'Autour de' : 'Rue proche', l.rue) + ligne('Repère', `${l.repere.n}, à ${l.bat === null ? 'environ ' : ''}${metres(l.repere.d)}`) : ''}${ligne('Étage', l.etage === null ? null : etage(l.etage) + (l.dernier ? ', le dernier' : ''))}${ligne('Chambres', l.chambres)}${ligne('Terrain', l.terrain && m2(l.terrain))}${ligne('DPE', l.dpe && l.dpe + (l.ges ? `, gaz à effet de serre ${l.ges}` : ''))}${ligne('Contrôle', l.preuve && `un diagnostic public du ${new Date(l.preuve.date).toLocaleDateString('fr-FR')} correspond`)}${ligne('Construction', l.annee)}${ligne('En plus', l.plus.join(', '))}${k?.vue ? '<dt>Soleil</dt><dd id="soleil"></dd>' : ''}</dl>
   ${j ? `<p>Une autre fiche décrit sans doute le même appartement à <b>${euro(j.prix)}</b>. <button class="back" id="jumeau" type="button">Voir cette fiche</button></p>` : ''}
   <details><summary>Texte de l’annonce</summary><p><b>${esc(l.titre)}</b>\n${esc(l.texte)}</p></details>
   ${noms.length ? `<div><h2>Annonceurs</h2><ul>${noms.map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>` : ''}

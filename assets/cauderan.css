@@ -44,3 +44,8 @@
 @media (max-width: 1080px) and (min-width: 761px) { #recherche { width: 13rem; } }
 @media (max-width: 760px) { #recherche { left: 0; right: 0; top: .7rem; width: auto; pointer-events: none; } .champ { margin: 0 4.2rem 0 8.9rem; } .champ, .trouve { pointer-events: auto; } .trouve { left: .7rem; right: .7rem; width: auto; max-height: calc(52dvh - 5rem); } }
 @media (max-width: 400px) { .champ > svg { display: none; } #ou { padding-left: .8rem; } }
+
+/* biens à vérifier */
+#biens em { grid-column: 2; font-style: normal; font-size: 1rem; font-weight: 600; color: #7a4a00; } #biens button:has(em) img { grid-row: 1 / 6; }
+.alerte { background: #fff0cc; border-radius: .8rem; padding: .9rem 1.1rem; } .alerte strong { display: block; font-weight: 640; } #fiche .alerte ul { list-style: disc; padding-left: 1.2rem; }
+#biens i { grid-column: 1; grid-row: 1 / 5; aspect-ratio: 1; border-radius: .55rem; background: var(--mist); } #biens button:hover i { background: #fff; }
