@@ -1,0 +1,18 @@
+{
+  "name": "survol",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/home.js src/carte.js --bundle --minify --format=iife --outdir=assets --entry-names=[name].bundle",
+    "images": "node tools/bake.mjs",
+    "annonces": "node tools/annonces.mjs",
+    "build:cauderan": "esbuild src/cauderan.js --bundle --minify --format=iife --outdir=assets --entry-names=[name].bundle",
+    "quartier": "node tools/quartier.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1",
+    "three": "^0.187.0",
+    "three-mesh-bvh": "^0.10.1"
+  }
+}

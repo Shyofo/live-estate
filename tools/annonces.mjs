@@ -1,0 +1,50 @@
+// Récupère des annonces Stream Estate pour Caudéran et Le Bouscat.
+// Seuls les biens localisés à l'adresse ou à la rue sont gardés, pour pouvoir les placer sur la carte.
+// npm run annonces          compte seulement les biens disponibles
+// npm run annonces -- 10    récupère 10 ventes et 10 locations (facturées au résultat)
+// npm run annonces -- zone  récupère tous les biens à l'adresse dans la zone modélisée en 3D
+// La clé est lue dans .env et n'est jamais envoyée au navigateur ni enregistrée ailleurs.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+
+const MAX = 50, zone = process.argv[2] === 'zone', n = process.argv[2] === undefined || zone ? 0 : Number(process.argv[2]);
+const stop = m => { console.error(m); process.exit(1); };
+if (!Number.isInteger(n) || n < 0 || n > MAX) stop(`Indique un nombre entier entre 0 et ${MAX}.`);
+if (existsSync('.env')) process.loadEnvFile('.env');
+const key = process.env.STREAM_ESTATE_KEY?.trim(), base = process.env.STREAM_ESTATE_URL || 'https://api-v2.stream.estate';
+if (!key) stop('Clé absente : ouvre .env et colle ta clé après STREAM_ESTATE_KEY=');
+
+// Pour l'API, le code postal 33200 désigne tout Bordeaux : on passe donc par le contour du quartier.
+const ZONE = { countryCode: 'FR', in: { uniqueCodes: ['33069'], geoShapes: [JSON.parse(readFileSync(new URL('cauderan.json', import.meta.url), 'utf8')).contour] }, accuracy: ['PRECISE', 'STREET'] };
+
+const CERCLE = { in: { centerPoint: { latitude: 44.8548, longitude: -0.6134, radiusKm: 0.35 } }, accuracy: ['PRECISE'] };
+
+async function chercher(type, size, lieu = ZONE) {
+  const r = await fetch(base + '/properties', {
+    method: 'POST', signal: AbortSignal.timeout(30000),
+    headers: { 'X-API-KEY': key, 'Content-Type': 'application/json', Accept: size ? 'application/json' : 'application/vnd.api+json' },
+    body: JSON.stringify({ criteria: { property: { type: { in: ['FLAT', 'HOUSE'] }, transaction: { type }, locations: lieu } }, paginationType: 'PAGE', page: 1, size })
+  });
+  const texte = (await r.text()).replaceAll(key, '[clé]');
+  if (r.status === 401 || r.status === 403) stop(`Clé refusée (${r.status}). L'API v2 demande une clé v2 : une clé créée pour l'ancienne API ne fonctionne pas.`);
+  if (r.status === 402) stop('Crédits épuisés (402). Rien de plus n’a été récupéré.');
+  if (!r.ok) stop(`Réponse ${r.status} pour ${type} : ${texte.slice(0, 600)}`);
+  return JSON.parse(texte);
+}
+// Les coordonnées des annonceurs ne servent pas à la carte : on ne les garde pas.
+const sansContacts = v => Array.isArray(v) ? v.map(sansContacts) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => !/contact|e-?mail|phone/i.test(k)).map(([k, x]) => [k, sansContacts(x)])) : v;
+
+mkdirSync('donnees', { recursive: true });
+if (zone) {
+  const types = [['ventes', 'SELL'], ['locations', 'RENT']], totaux = await Promise.all(types.map(([, t]) => chercher(t, 0, CERCLE).then(d => d.meta.totalItems)));
+  console.log(`Dans la zone : ${totaux[0]} ventes, ${totaux[1]} locations`);
+  if (totaux.some(t => t > MAX) || totaux[0] + totaux[1] > 40) stop('Plus de 40 biens : rien n’a été récupéré, pour ne pas dépenser plus que prévu.');
+  for (const [i, [nom, t]] of types.entries()) if (totaux[i]) writeFileSync(`donnees/zone-${nom}.json`, JSON.stringify(sansContacts(await chercher(t, totaux[i], CERCLE)), null, 1));
+  process.exit();
+}
+for (const [nom, type] of [['ventes', 'SELL'], ['locations', 'RENT']]) {
+  const d = sansContacts(await chercher(type, n)), f = `donnees/${nom}${n ? '' : '-comptage'}.json`;
+  writeFileSync(f, JSON.stringify(d, null, 1));
+  const liste = Array.isArray(d) ? d : d.data ?? d.items ?? [];
+  // le format à plat ne donne pas de total, seul le comptage (JSON:API) l'indique
+  console.log(n ? `${nom} : ${liste.length} récupérées, enregistrées dans ${f}` : `${nom} : ${d.meta?.totalItems ?? 'total non indiqué'} disponibles`);
+}

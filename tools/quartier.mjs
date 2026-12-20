@@ -1,0 +1,81 @@
+// Prépare le vrai quartier de Caudéran pour la carte 3D.
+// node tools/quartier.mjs          retélécharge la géographie (IGN BD TOPO, OpenStreetMap) puis place les biens
+// node tools/quartier.mjs biens    replace seulement les biens de donnees/zone-*.json
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+
+const LAT = 44.8548, LON = -.6134, DX = 410, DZ = 390; // centre et demi-dimensions en mètres
+const KX = 111320 * Math.cos(LAT * Math.PI / 180), KZ = 111132, r1 = v => Math.round(v * 10) / 10;
+const loc = ([lon, lat]) => [r1((lon - LON) * KX), r1(-(lat - LAT) * KZ)];
+const BB = [LAT - DZ / KZ, LON - DX / KX, LAT + DZ / KZ, LON + DX / KX].map(v => v.toFixed(6)).join(',');
+const GEO = 'src/cauderan-geo.json', COPIE = 'donnees/osm.json';
+const aire = p => p.reduce((s, [x, z], i) => { const [a, b] = p[(i + 1) % p.length]; return s + x * b - a * z; }, 0) / 2;
+const dedans = (x, z, p) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > z !== p[j][1] > z && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };
+const distSeg = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(a[0] + t * dx - x, a[1] + t * dz - z); };
+const distPoly = (x, z, p) => dedans(x, z, p) ? 0 : Math.min(...p.map((a, i) => distSeg(x, z, a, p[(i + 1) % p.length])));
+
+async function ign(couche) {
+  const q = new URLSearchParams({ SERVICE: 'WFS', VERSION: '2.0.0', REQUEST: 'GetFeature', TYPENAMES: 'BDTOPO_V3:' + couche, OUTPUTFORMAT: 'application/json', SRSNAME: 'EPSG:4326', COUNT: 5000, BBOX: BB + ',urn:ogc:def:crs:EPSG::4326' });
+  const r = await fetch('https://data.geopf.fr/wfs/ows?' + q, { signal: AbortSignal.timeout(90000) }); if (!r.ok) throw Error(couche + ' ' + r.status); const d = await r.json();
+  if (d.numberMatched > d.features.length) throw Error(couche + ' incomplet'); return d.features;
+}
+async function osm() {
+  const q = `[out:json][timeout:60];(node["natural"="tree"](${BB});way["leisure"~"swimming_pool|park|garden|pitch|track"](${BB});way["landuse"="grass"](${BB}););out geom;`;
+  // serveur public souvent chargé : trois essais, de plus en plus espacés
+  for (let essai = 1; ; essai++) {
+    const r = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: new URLSearchParams({ data: q }), headers: { 'User-Agent': 'projet-carte-local/0.1' }, signal: AbortSignal.timeout(90000) });
+    if (r.ok) { const e = (await r.json()).elements; writeFileSync(COPIE, JSON.stringify(e)); return e; }
+    if (existsSync(COPIE)) { console.warn('OpenStreetMap ' + r.status + ' : copie locale utilisée (' + COPIE + ')'); return JSON.parse(readFileSync(COPIE, 'utf8')); }
+    if (essai === 3 || ![429, 502, 503, 504].includes(r.status)) throw Error('OpenStreetMap ' + r.status);
+    await r.body?.cancel(); await new Promise(k => setTimeout(k, essai * 6000));
+  }
+}
+// anneau local, sans point final ni points confondus, toujours dans le même sens
+function anneau(c) { let p = c.map(loc).filter((a, i, l) => !i || Math.hypot(a[0] - l[i - 1][0], a[1] - l[i - 1][1]) > .25); while (p.length > 1 && Math.hypot(p[0][0] - p.at(-1)[0], p[0][1] - p.at(-1)[1]) < .25) p.pop(); return aire(p) < 0 ? p.reverse() : p; }
+const polys = g => g.type === 'MultiPolygon' ? g.coordinates : g.type === 'Polygon' ? [g.coordinates] : [];
+const lignes = g => g.type === 'MultiLineString' ? g.coordinates : g.type === 'LineString' ? [g.coordinates] : [];
+
+if (process.argv[2] !== 'biens' || !existsSync(GEO)) {
+  const [bat, routes, veg, o] = await Promise.all([ign('batiment'), ign('troncon_de_route'), ign('zone_de_vegetation'), osm()]);
+  const batiments = bat.flatMap(({ geometry, properties: q }) => polys(geometry).map(c => ({ p: anneau(c[0]), o: c.slice(1).map(anneau).filter(x => x.length > 2), h: q.hauteur ?? 4, f: q.nombre_d_etages || 0, l: q.nombre_de_logements || 0, u: { 'Résidentiel': 'r', 'Commercial et services': 'c', Annexe: 'a', Religieux: 'e' }[q.usage_1] || 'i', t: (q.materiaux_de_la_toiture || '')[0] || '' }))).filter(b => b.p.length > 2 && b.p.every(([x, z]) => Math.abs(x) < DX - 2 && Math.abs(z) < DZ - 2) && Math.abs(aire(b.p)) > 4);
+  const geo = {
+    sources: 'Bâtiments, rues et bois : IGN BD TOPO (Licence Ouverte). Arbres, parcs et piscines : © les contributeurs OpenStreetMap (ODbL).', dx: DX, dz: DZ, batiments,
+    rues: routes.filter(x => +x.properties.position_par_rapport_au_sol >= 0).flatMap(({ geometry, properties: q }) => lignes(geometry).map(c => ({ p: c.map(loc), w: q.largeur_de_chaussee || 3, i: +q.importance || 6, n: q.nom_collaboratif_gauche || '' }))),
+    bois: veg.flatMap(x => polys(x.geometry).map(c => anneau(c[0]))),
+    arbres: o.filter(e => e.type === 'node').map(e => loc([e.lon, e.lat])),
+    verts: o.filter(e => e.type === 'way' && (['park', 'garden', 'pitch', 'track'].includes(e.tags.leisure) || e.tags.landuse === 'grass') && e.geometry?.length > 3).map(e => ({ k: e.tags.leisure || 'grass', p: anneau(e.geometry.map(g => [g.lon, g.lat])) })),
+    piscines: o.filter(e => e.tags?.leisure === 'swimming_pool' && e.geometry).map(e => anneau(e.geometry.map(g => [g.lon, g.lat]))).filter(p => p.length > 2)
+  };
+  writeFileSync(GEO, JSON.stringify(geo)); console.log('géographie', Object.entries(geo).filter(([, v]) => Array.isArray(v)).map(([k, v]) => k + ' ' + v.length).join(', '));
+}
+
+/* --- placer les biens, en restant prudent --- */
+const geo = JSON.parse(readFileSync(GEO, 'utf8')), lire = f => existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : [];
+const niveaux = b => Math.max(b.f, Math.floor((b.h + .6) / 2.8), 1);
+const bruts = [...lire('donnees/zone-ventes.json'), ...lire('donnees/zone-locations.json')];
+// Un même point pour des maisons et des appartements sans rapport est une position par défaut, pas une adresse.
+const cle = a => a.property.location.geometry.coordinates.join(), types = {}; for (const a of bruts) (types[cle(a)] ??= new Set()).add(a.property.propertyType);
+const AILLEURS = /bruges|saint[- ]augustin|m[ée]rignac|eysines|chartrons/i;
+const biens = bruts.map(a => {
+  const p = a.property, u = p.unit || {}, [x, z] = loc(p.location.geometry.coordinates), maison = p.propertyType === 'HOUSE', et = u.floor ?? (u.groundFloor ? 0 : null), m2 = p.area.displayed;
+  const c = geo.batiments.map((b, i) => ({ i, b, d: distPoly(x, z, b.p), s: aire(b.p) })).filter(({ b, d, s }) => {
+    if (d > 15 || b.u === 'a' || b.u === 'e' || s < 25 || b.h < 2.4) return false;
+    if (maison) return b.u === 'r' && b.l <= 3 && b.h < 12 && s * niveaux(b) > m2 * .6;
+    return (b.l > 1 || b.u !== 'r' && s > 80 || s * niveaux(b) > m2 * 1.7) && (et === null || niveaux(b) > et) && s > m2 * .35;
+  }).sort((a, b) => a.d - b.d);
+  // sûr : le point est sur le bâtiment ou tout près, et aucun autre candidat n'est aussi proche
+  const flou = types[cle(a)].size > 1 || AILLEURS.test(p.body.title);
+  // probable : étage élevé, et un seul immeuble assez haut dans les 60 m
+  const hauts = maison || flou || !(et >= 3) ? [] : geo.batiments.map((b, i) => ({ i, b, d: distPoly(x, z, b.p) })).filter(({ b, d }) => d < 60 && b.u !== 'a' && b.u !== 'e' && aire(b.p) > m2 && b.h >= et * 2.8 + 2);
+  const ok = !flou && (maison || et !== null) && c[0] && c[0].d <= 6 && (!c[1] || c[0].d === 0 && c[1].d > 0 || c[1].d - c[0].d > 2.5), agences = {}; for (const q of a.publishers || []) agences[q.agencyName || (q.publisherType === 'INDIVIDUAL' ? 'Particulier' : 'Annonceur')] = 1;
+  const sc = u.diagnostic?.scores || {};
+  return {
+    id: a.id, deal: p.transaction.type === 'RENT' ? 'location' : 'vente', type: maison ? 'Maison' : 'Appartement', prix: p.pricing.displayed, charges: p.pricing.rental?.rent?.includesCharges ?? null, m2, terrain: p.area.land?.value ?? null, pieces: u.rooms ?? null, chambres: u.bedrooms ?? null, etage: maison ? null : et, dernier: /(?:\d|[eè]me|ᵉ)\s*[^ ]{0,4}\s+et dernier [ée]tage/i.test(p.body.description),
+    dpe: sc.ENERGY_CONSUMPTION?.rating ?? null, ges: sc.CARBON_EMISSIONS?.rating ?? null, annee: p.building?.constructionYear ?? null, plus: [['ascenseur', p.amenities?.elevator], ['balcon', u.balcony], ['terrasse', u.terrace], ['jardin', u.garden], ['cave', u.cellar], ['parking', u.parking?.total > 0], ['piscine', p.amenities?.swimmingPool], ['meublé', u.furnished === true || u.furnished === 'FURNISHED']].filter(e => e[1]).map(e => e[0]),
+    titre: p.body.title, texte: p.body.description, photos: (p.pictures || []).map(q => q.url).filter(v => /^https:\/\//.test(v)).slice(0, 12), agences: Object.keys(agences), annonces: (a.listings || []).map(l => ({ url: /^https:\/\//.test(l.url || '') ? l.url : null, site: l.source?.slug ?? null, prix: l.price ?? l.pricing?.displayed ?? null })), vu: p.updatedAt, x, z, bat: ok ? c[0].i : hauts.length === 1 ? hauts[0].i : null, jumeau: null, sur: ok ? (c[0].d < 1 ? 'verifie' : 'probable') : hauts.length === 1 ? 'probable' : flou ? 'defaut' : 'approche', hauts: hauts.map(q => `${r1(q.d)}m h${q.b.h} ${q.b.l}log`), dist: c[0] ? r1(c[0].d) : null, autres: c.length
+  };
+});
+// deux fiches au même endroit, même surface et même étage : sans doute le même bien
+for (const a of biens) if (a.etage !== null && a.sur !== 'defaut') a.jumeau = biens.find(b => b !== a && b.deal === a.deal && b.m2 === a.m2 && b.etage === a.etage && b.x === a.x && b.z === a.z)?.id ?? null;
+writeFileSync('donnees/biens.json', JSON.stringify(biens.map(({ hauts, ...b }) => b)));
+console.log(biens.length + ' biens, ' + biens.filter(b => b.bat !== null).length + ' rattachés à un bâtiment');
+for (const b of biens) console.log([b.deal.slice(0, 3), b.type.slice(0, 3), b.prix, b.m2 + 'm2', (b.pieces ?? '?') + 'p', 'ét ' + b.etage, 'DPE ' + b.dpe, `(${b.x},${b.z})`, b.sur, JSON.stringify(b.hauts), b.bat === null ? '' : 'bat ' + JSON.stringify({ ...geo.batiments[b.bat], p: undefined, o: undefined }), 'd ' + b.dist, b.autres + ' cand', b.photos.length + ' ph', b.agences.join('/'), b.annonces.length + ' ann', b.annonces.filter(a => a.url).length + ' url', b.titre.slice(0, 50)].join(' | '));

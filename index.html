@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Survol, l’immobilier du secteur sur une carte 3D</title>
+<meta name="description" content="Les biens à vendre et à louer de toutes les agences du secteur, réunis sur une carte 3D à explorer.">
+<meta name="theme-color" content="#93c4e8">
+<link rel="icon" href="assets/icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/font.css">
+<link rel="stylesheet" href="assets/menu.css">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/menu.js" defer></script>
+<script src="assets/home.bundle.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#recherche">Aller à la recherche</a>
+<main>
+  <div class="flight">
+    <div class="sky" aria-hidden="true">
+      <picture><source media="(max-width: 760px)" srcset="assets/img/hero-mobile.webp"><img class="poster" src="assets/img/hero.webp" alt="" width="1600" height="1000"></picture>
+      <canvas id="maquette"></canvas>
+      <div class="veil"></div>
+    </div>
+
+    <header class="opening">
+      <nav class="menu" data-ts-menu aria-label="Navigation principale">
+        <a rel="home" href="index.html">Survol</a>
+        <a href="carte.html?projet=vente">Acheter</a>
+        <a href="carte.html?projet=location">Louer</a>
+        <a href="#quartiers">Quartiers</a>
+        <a href="#comparer">Comparer</a>
+        <a data-ts-keep href="carte.html">Carte 3D</a>
+      </nav>
+      <h1 class="ts-title">Tout l’immobilier du secteur, en&nbsp;3D</h1>
+      <div class="offer">
+        <p>Les ventes et les locations de toutes les agences, réunies sur une carte que l’on parcourt immeuble par immeuble.</p>
+        <a class="ts-button" href="carte.html">Explorer la carte</a>
+      </div>
+      <div class="turn">
+        <p class="legend"><span class="vente">À vendre</span> <span class="location">À louer</span></p>
+        <p class="turn-buttons"><button type="button" data-turn="-45" aria-label="Tourner la maquette vers la gauche"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9c2-3 4.500-4 7-4 4.500 0 8 3 8 7s-3.500 7-8 7c-2 0-4-.6-5.500-1.800M5 4v5h5"/></svg></button><button type="button" data-turn="45" aria-label="Tourner la maquette vers la droite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9c-2-3-4.500-4-7-4-4.500 0-8 3-8 7s3.500 7 8 7c2 0 4-.6 5.500-1.800M19 4v5h-5"/></svg></button></p>
+      </div>
+    </header>
+
+    <section class="beat" aria-labelledby="b1"><div class="caption">
+      <h2 id="b1" class="ts-title">Commencez par le quartier</h2>
+      <p>Chaque étage en couleur est un logement disponible. Vous voyez tout de suite ce qui l’entoure : le fleuve, la place, la rue passante.</p>
+    </div></section>
+    <section class="beat" aria-labelledby="b2"><div class="caption">
+      <h2 id="b2" class="ts-title">Approchez du bon étage</h2>
+      <p>Ici, un trois pièces au troisième étage, quai des Lanternes. La façade, les voisins et la hauteur sont visibles avant la visite.</p>
+    </div></section>
+    <section class="beat" aria-labelledby="b3"><div class="caption">
+      <h2 id="b3" class="ts-title">Regardez par la fenêtre</h2>
+      <p>La carte vous place dans la pièce, à la bonne hauteur. De ce salon, on voit l’autre rive et l’entrée du pont.</p>
+      <a class="link" href="carte.html?bien=quai-lanternes">Ouvrir ce logement sur la carte</a>
+    </div></section>
+  </div>
+
+  <section id="recherche" class="search" aria-labelledby="t-recherche">
+    <h2 id="t-recherche" class="small-title">Dites ce que vous cherchez</h2>
+    <form class="phrase ts-title">
+      Je veux <label><span class="vh">Projet</span><select name="deal"><option value="location">louer</option><option value="vente">acheter</option></select></label>
+      <label><span class="vh">Type de bien</span><select name="type"><option value="">un logement</option><option value="Appartement">un appartement</option><option value="Maison">une maison</option></select></label>
+      <label><span class="vh">Nombre de pièces</span><select name="rooms"><option value="1">de toute taille</option><option value="2" selected>de 2 pièces ou plus</option><option value="3">de 3 pièces ou plus</option><option value="4">de 4 pièces ou plus</option></select></label>
+      <label><span class="vh">Quartier</span><select name="q"><option value="">dans tout le secteur</option><option value="vieille">dans la Vieille ville</option><option value="port">au Port</option><option value="gare">à la Gare</option><option value="coteaux">sur les Coteaux</option></select></label>
+      <label><span class="vh">Budget</span><select name="max"></select></label>
+    </form>
+    <div class="results-head"><p id="compte" role="status"></p><a id="voir" class="ts-button" href="carte.html">Voir sur la carte</a><button id="elargir" class="ts-button" type="button" hidden>Élargir la recherche</button></div>
+    <ul id="resultats" class="cards"></ul>
+  </section>
+
+  <section class="merge" aria-labelledby="t-merge">
+    <div class="merge-text">
+      <h2 id="t-merge" class="ts-title">Trois annonces, un seul logement</h2>
+      <p>Un même bien est souvent confié à plusieurs agences, parfois à des prix différents. Survol les rassemble sur une fiche unique et garde chaque prix visible.</p>
+    </div>
+    <figure>
+      <img src="assets/img/bien-quai-lanternes.webp" alt="Immeuble du quai des Lanternes, troisième étage en couleur" width="800" height="600" loading="lazy">
+      <figcaption>
+        <table>
+          <caption>Trois pièces, 68 m², quai des Lanternes</caption>
+          <thead class="vh"><tr><th scope="col">Agence</th><th scope="col">Prix demandé</th></tr></thead>
+          <tbody>
+            <tr class="best"><th scope="row">Agence des Quais</th><td>289 000 €</td></tr>
+            <tr class="best"><th scope="row">Clocher Immobilier</th><td>289 000 €</td></tr>
+            <tr><th scope="row">Cabinet Morel</th><td>294 500 €</td></tr>
+          </tbody>
+        </table>
+        <p>5 500 € d’écart pour le même appartement.</p>
+      </figcaption>
+    </figure>
+  </section>
+
+  <section class="sun" aria-labelledby="t-sun">
+    <div class="jour" aria-hidden="true">
+      <img src="assets/img/soleil-7.webp" data-h="7" alt="" loading="lazy"><img src="assets/img/soleil-9.webp" data-h="9" alt="" loading="lazy"><img src="assets/img/soleil-11.webp" data-h="11" alt="" loading="lazy"><img src="assets/img/soleil-13.webp" data-h="13" alt="" loading="lazy"><img src="assets/img/soleil-15.webp" data-h="15" alt="" loading="lazy"><img src="assets/img/soleil-17.webp" data-h="17" alt="" loading="lazy"><img src="assets/img/soleil-19.webp" data-h="19" alt="" loading="lazy"><img src="assets/img/soleil-21.webp" data-h="21" alt="" loading="lazy">
+    </div>
+    <div class="sun-panel">
+      <h2 id="t-sun" class="ts-title">À quelle heure arrive le soleil ?</h2>
+      <p id="soleil-total"></p>
+      <div class="hour"><label for="heure"><output id="heure-texte" for="heure"></output> <span id="etat"></span></label>
+      <input id="heure" type="range" min="7" max="21" step="0.25" value="18"></div>
+    </div>
+  </section>
+
+  <section id="quartiers" class="places" aria-labelledby="t-lieux">
+    <div class="places-text">
+      <h2 id="t-lieux" class="small-title">Quatre quartiers à comparer</h2>
+      <div class="lieux ts-title" role="group" aria-labelledby="t-lieux">
+        <button type="button" value="vieille">Vieille ville</button><button type="button" value="port">Le Port</button><button type="button" value="gare">La Gare</button><button type="button" value="coteaux">Les Coteaux</button>
+      </div>
+    </div>
+    <div class="lieu-vue"><img data-q="vieille" src="assets/img/quartier-vieille.webp" alt="" loading="lazy"><img data-q="port" src="assets/img/quartier-port.webp" alt="" loading="lazy"><img data-q="gare" src="assets/img/quartier-gare.webp" alt="" loading="lazy"><img data-q="coteaux" src="assets/img/quartier-coteaux.webp" alt="" loading="lazy"></div>
+    <div class="lieu-infos" aria-live="polite"><p id="lieu-texte"></p><dl id="lieu-chiffres"></dl><a id="lieu-lien" class="link" href="carte.html"></a><p class="note">Prix médians des annonces d’exemple.</p></div>
+  </section>
+
+  <section id="comparer" class="duel" aria-labelledby="t-duel">
+    <h2 id="t-duel" class="ts-title">Deux logements, côte à côte</h2>
+    <div class="duel-pair">
+      <div><label>Premier logement <select></select></label><a class="va" href="carte.html"><img alt="" width="1000" height="700" loading="lazy"><span>Voir sur la carte</span></a></div>
+      <div><label>Second logement <select></select></label><a class="va" href="carte.html"><img alt="" width="1000" height="700" loading="lazy"><span>Voir sur la carte</span></a></div>
+    </div>
+    <table><thead class="vh"><tr><td></td><th scope="col" id="duel-a"></th><th scope="col" id="duel-b"></th></tr></thead><tbody id="duel-corps"></tbody></table>
+  </section>
+
+  <section class="faq" aria-labelledby="t-faq">
+    <h2 id="t-faq" class="ts-title">Avant de commencer</h2>
+    <div>
+      <details open><summary>Les biens affichés sont-ils réels ?</summary><p>Non. Cette version est un premier essai : la ville, les agences, les prix et les logements sont inventés pour montrer le fonctionnement.</p></details>
+      <details><summary>Que montre exactement la vue depuis la fenêtre ?</summary><p>Les volumes autour du logement, vus depuis son étage : immeubles d’en face, rue, arbres, fleuve. La pièce elle-même est un modèle, pas l’intérieur réel.</p></details>
+      <details><summary>Comment le soleil est-il calculé ?</summary><p>La position du soleil est calculée pour un 21 juin en France, puis on vérifie tous les quarts d’heure si un immeuble, un arbre ou un toit fait de l’ombre à la façade. La météo n’est pas prise en compte.</p></details>
+      <details><summary>Puis-je utiliser la carte sur mon téléphone ?</summary><p>Oui. Un doigt fait tourner la carte, deux doigts l’approchent. La liste des biens se trouve juste en dessous.</p></details>
+    </div>
+  </section>
+
+  <section class="evening" aria-labelledby="t-soir">
+    <img src="assets/img/soir.webp" alt="" width="2000" height="1100" loading="lazy">
+    <div><h2 id="t-soir" class="ts-title">Visitez le secteur depuis votre canapé</h2><a class="ts-button" href="carte.html">Explorer la carte</a></div>
+  </section>
+</main>
+<footer>
+  <p class="ts-title">Survol</p>
+  <p>Maquette de démonstration. Ville, agences et annonces fictives.</p>
+  <nav aria-label="Pied de page"><a href="carte.html?projet=vente">Acheter</a> <a href="carte.html?projet=location">Louer</a> <a href="#quartiers">Quartiers</a> <a href="#comparer">Comparer</a></nav>
+</footer>
+</body>
+</html>
