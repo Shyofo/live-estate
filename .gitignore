@@ -3,3 +3,6 @@ node_modules/
 donnees/
 .essais/
 assets/cauderan.bundle.js
+public/
+.vercel/
+.env*

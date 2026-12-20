@@ -11,7 +11,8 @@ import API from '../donnees/biens.json'; // local, non publié : voir tools/anno
 import PLUS from '../donnees/offres.json'; // local, non publié : voir tools/collecte.mjs puis tools/tri.mjs
 import { reunir } from './offres.js';
 
-const BIENS = reunir(API, PLUS);
+const SUR_LE_WEB = typeof EN_LIGNE !== 'undefined' && EN_LIGNE; // version publiée : les biens arrivent après la page
+const BIENS = reunir(API, PLUS); let recu = null;
 
 const $ = s => document.querySelector(s), R = Math.PI / 180, url = new URLSearchParams(location.search);
 const map = $('.map'), canvas = $('#maquette'), form = $('#filtres'), fiche = $('#fiche'), liste = $('#liste'), veil = $('.veil'), hour = $('#heure'), tags = $('#prix');
@@ -29,7 +30,7 @@ function preparer() {
 for (const l of BIENS) { if (l.jumeau && byId(l.jumeau)?.dernier) l.dernier = true; l.nom = l.type === 'Chambre' ? /co-?loc|co-?living/i.test(l.titre + l.texte) ? 'Chambre en colocation' : 'Chambre' : `${l.type} ${l.pieces ? l.pieces + (l.pieces > 1 ? ' pièces' : ' pièce') : ''}`.trim(); }
 for (const l of BIENS) if (l.sur !== 'defaut' && !l.rue) { l.rue = rueProche(geo, l.x, l.z); l.repere = geo.lieux.filter(q => q.k !== 'service').map(q => ({ n: q.n, d: Math.hypot(q.x - l.x, q.z - l.z) })).sort((a, b) => a.d - b.d)[0]; }
 BIENS.sort((a, b) => b.nouveau - a.nouveau || ordre[a.sur] - ordre[b.sur] || a.prix - b.prix);
-$('#sources').textContent = `${BIENS.length} biens : ${BIENS.filter(b => !b.origine).length} via Stream Estate, ${BIENS.filter(b => b.origine).length} relevés sur les sites d’agences. ${geo.sources} Les toits, couleurs et fenêtres sont inventés, et le terrain est à plat. Essai local, non publié.`;
+$('#sources').textContent = `${BIENS.length} biens : ${BIENS.filter(b => !b.origine).length} via Stream Estate, ${BIENS.filter(b => b.origine).length} relevés sur les sites d’agences. ${geo.sources} Les toits, couleurs et fenêtres sont inventés, et le terrain est à plat. ${SUR_LE_WEB ? 'Version d’essai.' : 'Essai local, non publié.'}`;
 }
 preparer();
 const COURT = { verifie: 'Immeuble identifié', probable: 'Immeuble probable', approche: 'Position approximative', defaut: 'Sans position fiable' };
@@ -47,7 +48,7 @@ const BUDGET = { location: [700, 900, 1200, 1500], vente: [200000, 300000, 45000
 function budgets(keep) { const d = form.projet.value; form.max.disabled = !d; form.max.innerHTML = `<option value="">${d ? 'Sans limite' : 'Choisir un projet'}</option>` + (BUDGET[d] || []).map(n => `<option value="${n}">${euro(n)}</option>`).join(''); form.max.value = (BUDGET[d] || []).includes(+keep) ? keep : ''; }
 function lister(move) {
   const f = form; shown = BIENS.filter(l => (!f.zone.value || l.commune === f.zone.value) && (!f.projet.value || l.deal === f.projet.value) && (!f.type.value || l.type === f.type.value) && (+f.pieces.value === 1 || (l.pieces || 0) >= +f.pieces.value) && (!f.max.value || l.prix <= +f.max.value));
-  $('#compte').textContent = shown.length ? shown.length + (shown.length > 1 ? ' biens' : ' bien') : 'Aucun bien avec ces filtres'; $('#raz').hidden = shown.length === BIENS.length;
+  $('#compte').textContent = SUR_LE_WEB && !recu ? 'Chargement des annonces' : shown.length ? shown.length + (shown.length > 1 ? ' biens' : ' bien') : 'Aucun bien avec ces filtres'; $('#raz').hidden = shown.length === BIENS.length;
   afficher();
   adresse(); if (!st) return; montrer(); if (move) { cam = accueil(); apply(900); }
 }
@@ -256,7 +257,7 @@ function etat() { const h = +hour.value, k = chosen && st?.town.homes[chosen], t
 hour.addEventListener('input', () => { st?.setHour(+hour.value); etat(); });
 
 /* --- en direct : le serveur local (tools/veille.mjs) prévient, seules les différences sont appliquées --- */
-let recu = null, retenu = false;
+let retenu = false;
 function actualiser(d) {
   recu = d; const neuf = reunir(d.biens, d.offres), avant = new Map(BIENS.map(l => [l.id, l])), vus = new Map([...avant].map(([i, l]) => [i, signe(l)])), tenu = chosen && avant.get(chosen), contenu = tenu && fiche.innerHTML.length + JSON.stringify([tenu.prix, tenu.alertes, tenu.annonces, tenu.parti, tenu.prixPerime]);
   for (const l of neuf) { const a = avant.get(l.id); if (a && a.x === l.x && a.z === l.z) { l.rue = a.rue; l.repere = a.repere; } if (l.jumeau && neuf.find(j => j.id === l.jumeau)?.dernier) l.dernier = true; }
@@ -275,20 +276,28 @@ const moment = d => { const t = new Date(d), h = t.toLocaleTimeString('fr-FR', {
 function direct() {
   const p = $('#direct'), q = $('#direct-texte'), f = $('#fraiche'); if (!/^https?:$/.test(location.protocol)) { p.className = 'note'; q.textContent = PLUS.releve ? `Relevé du ${new Date(PLUS.releve).toLocaleDateString('fr-FR')}. Lance Survol en direct pour suivre les annonces.` : ''; return; }
   let version = null, dernier = null, chargement = false, suite = false; const s = (n, t, v = t + 's') => n ? `${n} ${n > 1 ? v : t}` : '';
-  const montre = ok => { p.className = ok && !dernier?.panne ? 'vit' : 'arret'; const le = [dernier?.api, dernier?.sites].filter(Boolean).sort().at(-1); q.textContent = !ok ? `Mise à jour interrompue${le ? `, dernière vérification ${moment(le)}` : ''}` : dernier.panne ? `Stream Estate ne répond pas${dernier.api ? `, dernière vérification ${moment(dernier.api)}` : ''}` : le ? `En direct, vérifié ${moment(le)}` : 'En direct, première vérification en cours'; };
+  const montre = ok => { const le = [dernier?.api, dernier?.sites].filter(Boolean).sort().at(-1), vieux = SUR_LE_WEB && le && Date.now() - Date.parse(le) > 4 * 36e5; p.className = ok && !dernier?.panne && !vieux ? 'vit' : 'arret'; q.textContent = !ok ? `Mise à jour interrompue${le ? `, dernière vérification ${moment(le)}` : ''}` : dernier.panne ? `Stream Estate ne répond pas${dernier.api ? `, dernière vérification ${moment(dernier.api)}` : ''}` : vieux ? `Surveillance en retard, dernière vérification ${moment(le)}` : le ? SUR_LE_WEB ? `À jour, vérifié ${moment(le)}` : `En direct, vérifié ${moment(le)}` : 'En direct, première vérification en cours'; };
+  const annonce = b => [s(b.plus, 'bien ajouté', 'biens ajoutés'), s(b.moins, 'bien retiré', 'biens retirés'), s(b.prix, 'prix modifié', 'prix modifiés')].filter(Boolean).join(', '), attendues = () => { $('#attente').textContent = dernier.attente ? `${s(dernier.attente, 'nouveau bien repéré', 'nouveaux biens repérés')}, pas encore récupéré${dernier.attente > 1 ? 's' : ''}` : ''; };
   const charger = async () => {
     if (chargement) { suite = true; return; } chargement = true;
-    try { do { suite = false; const r = await fetch('/api/biens', { cache: 'no-store' }); if (!r.ok) throw Error(r.status); const d = await r.json(), premiere = !version, b = actualiser(d); version = r.headers.get('X-Version'); const t = [s(b.plus, 'bien ajouté', 'biens ajoutés'), s(b.moins, 'bien retiré', 'biens retirés'), s(b.prix, 'prix modifié', 'prix modifiés')].filter(Boolean).join(', '); if (!premiere && t) f.textContent = `${t} ${moment(Date.now())}`; } while (suite); } catch (e) { console.warn('Mise à jour impossible', e); } finally { chargement = false; }
+    try { do { suite = false; const r = await fetch('/api/biens', { cache: 'no-store' }); if (!r.ok) throw Error(r.status); const d = await r.json(), premiere = !version, b = actualiser(d); version = r.headers.get('X-Version'); const t = annonce(b); if (!premiere && t) f.textContent = `${t} ${moment(Date.now())}`; } while (suite); } catch (e) { console.warn('Mise à jour impossible', e); } finally { chargement = false; }
   };
-  const flux = new EventSource('/api/flux'); flux.onmessage = e => { dernier = JSON.parse(e.data); montre(true); $('#attente').textContent = dernier.attente ? `${s(dernier.attente, 'nouveau bien repéré', 'nouveaux biens repérés')}, pas encore récupéré${dernier.attente > 1 ? 's' : ''}` : ''; if (dernier.version !== version) charger(); }; flux.onerror = () => montre(false);
+  if (SUR_LE_WEB) { // pas de flux en ligne : la page ouverte redemande toutes les cinq minutes, et à chaque retour dessus
+    let tag = null, enCours = false, fait = 0; const demander = async () => {
+      if (enCours || document.hidden && recu) return; enCours = true; let attente = 3e5;
+      try { const r = await fetch('/api/biens', { cache: 'no-cache' }); if (!r.ok) throw Error(r.status); const t = r.headers.get('etag'), d = await r.json(); dernier = d.etat; if (!tag || t !== tag) { const premiere = !recu, b = actualiser(d); tag = t; const n = annonce(b); if (premiere) { if (ask && !chosen) choisir(ask, false); } else if (n) f.textContent = `${n} ${moment(Date.now())}`; } montre(true); attendues(); }
+      catch (e) { console.warn('Mise à jour impossible', e); attente = 3e4; dernier ? montre(false) : (p.className = 'arret', q.textContent = 'Les annonces ne répondent pas, nouvel essai dans un instant'); } finally { enCours = false; fait = Date.now(); clearTimeout(minuteur); minuteur = setTimeout(demander, attente); }
+    }; let minuteur; document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - fait > 6e4) demander(); }); demander(); return;
+  }
+  const flux = new EventSource('/api/flux'); flux.onmessage = e => { dernier = JSON.parse(e.data); montre(true); attendues(); if (dernier.version !== version) charger(); }; flux.onerror = () => montre(false);
 }
 
 /* --- départ --- */
 if (url.get('projet')) form.projet.value = url.get('projet'); for (const k of ['zone', 'type', 'pieces']) if (url.get(k)) { form[k].value = url.get(k); if (form[k].selectedIndex < 0) form[k].selectedIndex = 0; }
-budgets(url.get('max')); const ask = url.get('bien'); lister(); etat(); situer(44.855, 14.07);
+budgets(url.get('max')); const ask = url.get('bien'); lister(); etat(); situer(44.855, 14.07); if (SUR_LE_WEB) direct();
 document.fonts.load('600 20px Figtree').catch(() => {}).then(() => requestAnimationFrame(() => setTimeout(() => {
   try { st = createStage(canvas, { ville: () => buildQuartier(geo, BIENS, { leger: innerWidth < 760 }), shadow: innerWidth < 760 ? 2048 : 4096, onSky: (a, b) => { map.style.setProperty('--sky', a); map.style.setProperty('--sky-low', b); } }); }
-  catch (e) { console.error(e); map.classList.add('indoors'); $('.controls').hidden = true; $('.hourbar').hidden = true; $('#sans3d').hidden = false; if (ask) choisir(ask); direct(); return; }
-  st.after.push(placer); st.setHour(+hour.value); st.size(map.clientWidth, map.clientHeight); cam = HOME(); poserReperes(); st.set(st.orbit(cam)); gestes(); lister(); if (ask) choisir(ask, false); document.documentElement.classList.add('has-3d'); direct();
+  catch (e) { console.error(e); map.classList.add('indoors'); $('.controls').hidden = true; $('.hourbar').hidden = true; $('#sans3d').hidden = false; if (ask) choisir(ask); if (!SUR_LE_WEB) direct(); return; }
+  st.after.push(placer); st.setHour(+hour.value); st.size(map.clientWidth, map.clientHeight); cam = HOME(); poserReperes(); st.set(st.orbit(cam)); gestes(); lister(); if (ask) choisir(ask, false); document.documentElement.classList.add('has-3d'); if (!SUR_LE_WEB) direct();
   new ResizeObserver(() => { coinsVus = null; const w = map.clientWidth, h = map.clientHeight; if (w === st.w && h === st.h) return; st.size(w, h); if (!chosen) { cam = accueil(); apply(); } st.draw(); }).observe(map);
 })));

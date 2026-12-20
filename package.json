@@ -12,12 +12,20 @@
     "dpe": "node tools/dpe.mjs",
     "tri": "node tools/tri.mjs",
     "maj": "npm run collecte && npm run tri && npm run build:cauderan",
-    "veille": "node tools/veille.mjs"
+    "veille": "node tools/veille.mjs",
+    "build:enligne": "node tools/construire.mjs",
+    "nuage": "node tools/nuage.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
     "playwright-core": "^1.66.1",
     "three": "^0.187.0",
     "three-mesh-bvh": "^0.10.1"
+  },
+  "dependencies": {
+    "@vercel/blob": "^3.0.0"
+  },
+  "engines": {
+    "node": "24.x"
   }
 }

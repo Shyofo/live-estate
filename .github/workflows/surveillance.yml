@@ -1,0 +1,32 @@
+name: Surveillance
+# Vérifie les annonces toutes les 20 minutes environ (GitHub peut retarder un passage).
+# Les journaux sont publics comme le dépôt : ils ne contiennent que des totaux.
+on:
+  schedule:
+    - cron: '7,27,47 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: surveillance
+  cancel-in-progress: false
+jobs:
+  passage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      STREAM_ESTATE_KEY: ${{ secrets.STREAM_ESTATE_KEY }}
+      BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+    steps:
+      - id: pret
+        run: if [ -n "$STREAM_ESTATE_KEY" ] && [ -n "$BLOB_READ_WRITE_TOKEN" ]; then echo "ok=oui" >> "$GITHUB_OUTPUT"; else echo "::notice::Secrets pas encore ajoutés, rien à faire."; fi
+      - if: steps.pret.outputs.ok
+        uses: actions/checkout@v7
+      - if: steps.pret.outputs.ok
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - if: steps.pret.outputs.ok
+        run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+      - if: steps.pret.outputs.ok
+        run: node tools/nuage.mjs passage
