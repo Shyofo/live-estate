@@ -89,10 +89,12 @@ if (action === 'reperes' && existsSync(GEO)) {
 /* --- placer les biens, en restant prudent --- */
 const geo = JSON.parse(readFileSync(GEO, 'utf8')), lire = f => existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : [];
 const niveaux = b => Math.max(b.f, Math.floor((b.h + .6) / 2.8), 1);
-const bruts = [...new Map(['zone', 'bouscat', 'entre'].flatMap(f => [...lire(`donnees/${f}-ventes.json`), ...lire(`donnees/${f}-locations.json`)]).map(a => [a.id, a])).values()];
+const bruts = [...new Map(['zone', 'bouscat', 'entre'].flatMap(f => [...lire(`donnees/${f}-ventes.json`), ...lire(`donnees/${f}-locations.json`)]).concat(lire('donnees/api-ventes.json'), lire('donnees/api-locations.json')).map(a => [a.id, a])).values()].filter(a => a.property.pricing?.displayed && a.property.area?.displayed && a.property.body?.title);
+// l'annonce ne donne pas d'adresse : rue, quartier ou commune seulement ; ou le point est hors de la carte 3D
+const precis = a => a.property.location.accuracy === 'PRECISE' && !!a.property.location.geometry?.coordinates, rueSeule = a => a.property.location.accuracy === 'STREET' && !!a.property.location.geometry?.coordinates, surPlan = (x, z) => Math.abs(x) < DX - 5 && Math.abs(z) < DZ - 5;
 const contour = JSON.parse(readFileSync('tools/cauderan.json', 'utf8')).contour.coordinates[0].map(loc), commune = (x, z) => geo.limite.some(p => dedans(x, z, p)) ? 'bouscat' : dedans(x, z, contour) ? 'cauderan' : 'autre';
 // Un même point pour des maisons et des appartements sans rapport est une position par défaut, pas une adresse.
-const cle = a => a.property.location.geometry.coordinates.join(), types = {}; for (const a of bruts) (types[cle(a)] ??= new Map()).set(a.property.area.displayed + ' ' + a.property.pricing.displayed, a.property.propertyType); // un même bien publié deux fois ne compte qu'une fois
+const cle = a => a.property.location.geometry?.coordinates?.join() ?? a.id, types = {}; for (const a of bruts) if (precis(a)) (types[cle(a)] ??= new Map()).set(a.property.area.displayed + ' ' + a.property.pricing.displayed, a.property.propertyType); // un même bien publié deux fois ne compte qu'une fois
 const AILLEURS = new RegExp(CFG.ailleurs, 'i'), TEXTE = new RegExp(CFG.texteAilleurs, 'i');
 // le titre nomme une des deux communes alors que le point est dans l'autre
 const NOMS = { cauderan: /caud[ée]ran/i, bouscat: /bouscat/i }, contredit = (t, c) => c !== 'autre' && !NOMS[c].test(t) && Object.keys(NOMS).some(k => k !== c && NOMS[k].test(t));
@@ -105,22 +107,22 @@ function ecartAdresse(texte, x, z) {
   return d;
 }
 const biens = bruts.map(a => {
-  const p = a.property, u = p.unit || {}, [x, z] = loc(p.location.geometry.coordinates), maison = p.propertyType === 'HOUSE', et = u.floor ?? (u.groundFloor ? 0 : null), m2 = p.area.displayed;
+  const p = a.property, u = p.unit || {}, [x, z] = p.location.geometry?.coordinates ? loc(p.location.geometry.coordinates) : [0, 0], flouPar = !precis(a) && !rueSeule(a) ? 'zone' : !surPlan(x, z) ? 'dehors' : null, maison = p.propertyType === 'HOUSE', et = u.floor ?? (u.groundFloor ? 0 : null), m2 = p.area.displayed;
   const c = geo.batiments.map((b, i) => ({ i, b, d: distPoly(x, z, b.p), s: aire(b.p) })).filter(({ b, d, s }) => {
     if (d > 15 || b.u === 'a' || b.u === 'e' || s < 25 || b.h < 2.4) return false;
     if (maison) return b.u === 'r' && b.l <= 3 && b.h < 12 && s * niveaux(b) > m2 * .6;
     return (b.l > 1 || b.u !== 'r' && s > 80 || s * niveaux(b) > m2 * 1.7) && (et === null || niveaux(b) > et) && s > m2 * .35;
   }).sort((a, b) => a.d - b.d);
   // sûr : le point est sur le bâtiment ou tout près, et aucun autre candidat n'est aussi proche
-  const com = commune(x, z), ecart = ecartAdresse(p.body.title + ' . ' + p.body.description, x, z), flou = new Set(types[cle(a)].values()).size > 1 || AILLEURS.test(p.body.title) || contredit(p.body.title, com) || TEXTE.test(p.body.description || '') || ecart > 150;
+  const com = flouPar === 'zone' ? (p.location.city?.uniqueCode === '33069' ? 'bouscat' : 'cauderan') : commune(x, z), ecart = flouPar ? null : ecartAdresse(p.body.title + ' . ' + p.body.description, x, z), flou = flouPar || new Set(types[cle(a)]?.values()).size > 1 || AILLEURS.test(p.body.title) || contredit(p.body.title, com) || TEXTE.test(p.body.description || '') || ecart > 150;
   // probable : étage élevé, et un seul immeuble assez haut dans les 60 m
-  const hauts = maison || flou || ecart > 40 || !(et >= 3) ? [] : geo.batiments.map((b, i) => ({ i, b, d: distPoly(x, z, b.p) })).filter(({ b, d }) => d < 60 && b.u !== 'a' && b.u !== 'e' && aire(b.p) > m2 && b.h >= et * 2.8 + 2);
-  const ok = !flou && !(ecart > 40) && (maison || et !== null) && c[0] && c[0].d <= 6.2 && (!c[1] || c[0].d === 0 && c[1].d > 0 || c[1].d - c[0].d > 2.5), agences = {}; for (const q of a.publishers || []) agences[q.agencyName || (q.publisherType === 'INDIVIDUAL' ? 'Particulier' : 'Annonceur')] = 1;
+  const hauts = maison || flou || !precis(a) || ecart > 40 || !(et >= 3) ? [] : geo.batiments.map((b, i) => ({ i, b, d: distPoly(x, z, b.p) })).filter(({ b, d }) => d < 60 && b.u !== 'a' && b.u !== 'e' && aire(b.p) > m2 && b.h >= et * 2.8 + 2);
+  const ok = !flou && precis(a) && !(ecart > 40) && (maison || et !== null) && c[0] && c[0].d <= 6.2 && (!c[1] || c[0].d === 0 && c[1].d > 0 || c[1].d - c[0].d > 2.5), agences = {}; for (const q of a.publishers || []) agences[q.agencyName || (/INDIVIDUAL/.test(q.publisherType) ? 'Particulier' : 'Annonceur')] = 1;
   const sc = u.diagnostic?.scores || {};
   return {
-    id: a.id, deal: p.transaction.type === 'RENT' ? 'location' : 'vente', type: maison ? 'Maison' : 'Appartement', prix: p.pricing.displayed, charges: p.pricing.rental?.rent?.includesCharges ?? null, m2, terrain: p.area.land?.value ?? null, pieces: u.rooms ?? null, chambres: u.bedrooms ?? null, etage: maison ? null : et, dernier: /(?:\d|[eè]me|ᵉ)\s*[^ ]{0,4}\s+et dernier [ée]tage/i.test(p.body.description),
+    id: a.id, deal: p.transaction.type === 'RENT' ? 'location' : 'vente', type: maison ? 'Maison' : 'Appartement', prix: p.pricing.displayed, charges: p.pricing.rental?.rent?.includesCharges ?? null, m2, terrain: p.area.land?.value ?? null, pieces: u.rooms ?? null, chambres: u.bedrooms ?? null, etage: maison ? null : et, dernier: /(?:\d|[eè]me|ᵉ)\s*[^ ]{0,4}\s+et dernier [ée]tage/i.test(p.body.description || ''),
     dpe: sc.ENERGY_CONSUMPTION?.rating ?? null, ges: sc.CARBON_EMISSIONS?.rating ?? null, annee: p.building?.constructionYear ?? null, plus: [['ascenseur', p.amenities?.elevator], ['balcon', u.balcony], ['terrasse', u.terrace], ['jardin', u.garden], ['cave', u.cellar], ['parking', u.parking?.total > 0], ['piscine', p.amenities?.swimmingPool], ['meublé', u.furnished === true || u.furnished === 'FURNISHED']].filter(e => e[1]).map(e => e[0]),
-    titre: p.body.title, texte: p.body.description, photos: (p.pictures || []).map(q => q.url).filter(v => /^https:\/\//.test(v)).slice(0, 12), agences: Object.keys(agences), annonces: (a.listings || []).map(l => ({ url: /^https:\/\//.test(l.url || '') ? l.url : null, site: l.source?.slug ?? null, prix: l.price ?? l.pricing?.displayed ?? null })), vu: p.updatedAt, x, z, commune: com, bat: ok ? c[0].i : hauts.length === 1 ? hauts[0].i : null, jumeau: null, sur: ok ? (c[0].d < 1 ? 'verifie' : 'probable') : hauts.length === 1 ? 'probable' : flou ? 'defaut' : 'approche', hauts: hauts.map(q => `${r1(q.d)}m h${q.b.h} ${q.b.l}log`), dist: c[0] ? r1(c[0].d) : null, autres: c.length
+    titre: p.body.title, texte: p.body.description, photos: (p.pictures || []).map(q => q.url).filter(v => /^https:\/\//.test(v)).slice(0, 12), agences: Object.keys(agences), annonces: (a.listings || []).map(l => ({ url: /^https:\/\//.test(l.url || '') ? l.url : null, site: l.source?.slug ?? null, prix: l.price ?? l.pricing?.displayed ?? null })), vu: p.updatedAt, x: flouPar ? null : x, z: flouPar ? null : z, flouPar, quartier: p.location.neighborhood?.name ?? null, particulier: (a.publishers || []).some(q => /INDIVIDUAL/.test(q.publisherType)), commune: com, bat: ok ? c[0].i : hauts.length === 1 ? hauts[0].i : null, jumeau: null, sur: ok ? (c[0].d < 1 ? 'verifie' : 'probable') : hauts.length === 1 ? 'probable' : flou ? 'defaut' : 'approche', hauts: hauts.map(q => `${r1(q.d)}m h${q.b.h} ${q.b.l}log`), dist: c[0] ? r1(c[0].d) : null, autres: c.length
   };
 });
 // deux fiches au même endroit, même surface et même étage : sans doute le même bien
