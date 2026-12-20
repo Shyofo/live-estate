@@ -11,6 +11,7 @@ async function run(tag, opt) {
   const still = () => p.waitForFunction(() => !('moving' in document.querySelector('#maquette').dataset) && document.getAnimations().every(a => a.playState !== 'running')), S = n => p.screenshot({ path: `${OUT}${tag}-${n}.png` });
   const t0 = Date.now(); await p.goto(pathToFileURL('cauderan.html').href); await p.waitForSelector('.has-3d'); console.log(tag, 'carte prête en', Date.now() - t0, 'ms'); await still(); await S('0-carte');
   ok(tag + ' tous les biens listés', await p.locator('#biens li').count() === BIENS.length); ok(tag + ' étiquettes = biens placés', await p.locator('#prix button').count() === BIENS.filter(x => x.sur !== 'defaut').length);
+  const noms = await p.$$eval('#reperes div:not([hidden])', l => l.map(e => e.textContent)); ok(tag + ' repères visibles', noms.length >= 4 && noms.some(n => /Église Saint|Mairie/.test(n)) && noms.some(n => /^Avenue/.test(n)), noms.join(' | ')); ok(tag + ' carte de situation', await p.locator('.situation svg:visible').count() === 1);
   const ouvrir = async id => { await p.click(`#biens [data-id="${id}"]`); await still(); }, retour = async () => { await p.keyboard.press('Escape'); await still(); };
   for (const [i, l] of vus.entries()) {
     await ouvrir(l.id); await S(`1-${i}-dehors`); await p.click('#entrer'); await p.waitForSelector('.indoors'); await still(); await S(`1-${i}-fenetre`);

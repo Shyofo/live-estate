@@ -1,5 +1,6 @@
 // Prépare le vrai quartier de Caudéran pour la carte 3D.
 // node tools/quartier.mjs          retélécharge la géographie (IGN BD TOPO, OpenStreetMap) puis place les biens
+// node tools/quartier.mjs reperes  retélécharge seulement les noms de lieux
 // node tools/quartier.mjs biens    replace seulement les biens de donnees/zone-*.json
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
@@ -13,10 +14,22 @@ const dedans = (x, z, p) => { let c = false; for (let i = 0, j = p.length - 1; i
 const distSeg = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(a[0] + t * dx - x, a[1] + t * dz - z); };
 const distPoly = (x, z, p) => dedans(x, z, p) ? 0 : Math.min(...p.map((a, i) => distSeg(x, z, a, p[(i + 1) % p.length])));
 
-async function ign(couche) {
-  const q = new URLSearchParams({ SERVICE: 'WFS', VERSION: '2.0.0', REQUEST: 'GetFeature', TYPENAMES: 'BDTOPO_V3:' + couche, OUTPUTFORMAT: 'application/json', SRSNAME: 'EPSG:4326', COUNT: 5000, BBOX: BB + ',urn:ogc:def:crs:EPSG::4326' });
+async function ign(couche, bb = BB) {
+  const q = new URLSearchParams({ SERVICE: 'WFS', VERSION: '2.0.0', REQUEST: 'GetFeature', TYPENAMES: 'BDTOPO_V3:' + couche, OUTPUTFORMAT: 'application/json', SRSNAME: 'EPSG:4326', COUNT: 5000, BBOX: bb + ',urn:ogc:def:crs:EPSG::4326' });
   const r = await fetch('https://data.geopf.fr/wfs/ows?' + q, { signal: AbortSignal.timeout(90000) }); if (!r.ok) throw Error(couche + ' ' + r.status); const d = await r.json();
   if (d.numberMatched > d.features.length) throw Error(couche + ' incomplet'); return d.features;
+}
+// lieux connus dans la zone, et directions des lieux voisins (IGN)
+async function reperes() {
+  const nom = n => /^Poste/.test(n) ? 'La Poste' : /Mairie de Quartier/.test(n) ? 'Mairie de Caudéran' : n.replace('Élémentaire ', '').replace('Primaire ', '').replace('EHPAD ', '');
+  const centre = g => { const p = polys(g).flatMap(c => c[0]), q = p.length ? p : [g.coordinates.flat(2).slice(0, 2)]; return loc([q.reduce((s, a) => s + a[0], 0) / q.length, q.reduce((s, a) => s + a[1], 0) / q.length]); };
+  const large = (await ign('zone_d_activite_ou_d_interet', '44.836,-0.635,44.870,-0.575')).filter(f => f.properties.toponyme).map(f => ({ n: f.properties.toponyme, k: f.properties.nature, p: centre(f.geometry) }));
+  const trouve = (cherche, n) => { const l = large.find(q => q.n === cherche); if (!l) throw Error('repère absent : ' + cherche); return { n, x: l.p[0], z: l.p[1] }; };
+  const communes = (await ign('zone_d_habitation', '44.82,-0.67,44.89,-0.57')).filter(f => ['Mérignac', 'Eysines'].includes(f.properties.toponyme)).map(f => { const [x, z] = centre(f.geometry); return { n: f.properties.toponyme, x, z }; });
+  return {
+    lieux: large.filter(({ k, p }) => !/retraite/.test(k) && Math.abs(p[0]) < DX - 5 && Math.abs(p[1]) < DZ - 5).map(({ n, k, p }) => ({ n: nom(n), k: /Culte/.test(k) ? 'eglise' : /Mairie/.test(k) ? 'mairie' : /Espace/.test(k) ? 'parc' : /Enseign|Coll/.test(k) ? 'ecole' : 'service', x: p[0], z: p[1] })),
+    vers: [trouve('Mairie de Bordeaux', 'Bordeaux centre'), trouve('Mairie du Bouscat', 'Le Bouscat'), trouve('Parc Bordelais', 'Parc Bordelais'), ...communes]
+  };
 }
 async function osm() {
   const q = `[out:json][timeout:60];(node["natural"="tree"](${BB});way["leisure"~"swimming_pool|park|garden|pitch|track"](${BB});way["landuse"="grass"](${BB}););out geom;`;
@@ -34,11 +47,13 @@ function anneau(c) { let p = c.map(loc).filter((a, i, l) => !i || Math.hypot(a[0
 const polys = g => g.type === 'MultiPolygon' ? g.coordinates : g.type === 'Polygon' ? [g.coordinates] : [];
 const lignes = g => g.type === 'MultiLineString' ? g.coordinates : g.type === 'LineString' ? [g.coordinates] : [];
 
-if (process.argv[2] !== 'biens' || !existsSync(GEO)) {
-  const [bat, routes, veg, o] = await Promise.all([ign('batiment'), ign('troncon_de_route'), ign('zone_de_vegetation'), osm()]);
+if (process.argv[2] === 'reperes' && existsSync(GEO)) {
+  const g = { ...JSON.parse(readFileSync(GEO, 'utf8')), ...await reperes() }; writeFileSync(GEO, JSON.stringify(g)); console.log(g.lieux, g.vers);
+} else if (process.argv[2] !== 'biens' || !existsSync(GEO)) {
+  const [bat, routes, veg, o, noms] = await Promise.all([ign('batiment'), ign('troncon_de_route'), ign('zone_de_vegetation'), osm(), reperes()]);
   const batiments = bat.flatMap(({ geometry, properties: q }) => polys(geometry).map(c => ({ p: anneau(c[0]), o: c.slice(1).map(anneau).filter(x => x.length > 2), h: q.hauteur ?? 4, f: q.nombre_d_etages || 0, l: q.nombre_de_logements || 0, u: { 'Résidentiel': 'r', 'Commercial et services': 'c', Annexe: 'a', Religieux: 'e' }[q.usage_1] || 'i', t: (q.materiaux_de_la_toiture || '')[0] || '' }))).filter(b => b.p.length > 2 && b.p.every(([x, z]) => Math.abs(x) < DX - 2 && Math.abs(z) < DZ - 2) && Math.abs(aire(b.p)) > 4);
   const geo = {
-    sources: 'Bâtiments, rues et bois : IGN BD TOPO (Licence Ouverte). Arbres, parcs et piscines : © les contributeurs OpenStreetMap (ODbL).', dx: DX, dz: DZ, batiments,
+    sources: 'Bâtiments, rues et bois : IGN BD TOPO (Licence Ouverte). Arbres, parcs et piscines : © les contributeurs OpenStreetMap (ODbL).', dx: DX, dz: DZ, ...noms, batiments,
     rues: routes.filter(x => +x.properties.position_par_rapport_au_sol >= 0).flatMap(({ geometry, properties: q }) => lignes(geometry).map(c => ({ p: c.map(loc), w: q.largeur_de_chaussee || 3, i: +q.importance || 6, n: q.nom_collaboratif_gauche || '' }))),
     bois: veg.flatMap(x => polys(x.geometry).map(c => anneau(c[0]))),
     arbres: o.filter(e => e.type === 'node').map(e => loc([e.lon, e.lat])),

@@ -19,6 +19,7 @@
   <header><a class="brand ts-title" href="index.html" aria-label="Survol, accueil">Survol</a></header>
   <div id="liste">
     <h1 class="lieu">Caudéran, autour de l’avenue du Général Leclerc</h1>
+    <div class="situation"></div>
     <form id="filtres">
       <fieldset class="seg"><legend class="vh">Projet</legend>
         <label><input type="radio" name="projet" value="" checked><span>Tout</span></label><label><input type="radio" name="projet" value="vente"><span>Acheter</span></label><label><input type="radio" name="projet" value="location"><span>Louer</span></label></fieldset>
@@ -35,7 +36,9 @@
 </main>
 <section class="map" aria-label="Carte 3D de Caudéran">
   <canvas id="maquette" tabindex="0" aria-label="Carte 3D. Flèches pour tourner et incliner, plus et moins pour approcher. Les biens sont aussi dans la liste."></canvas>
+  <div id="reperes" class="tags" aria-hidden="true"></div>
   <div id="prix" class="tags"></div>
+  <div class="situation"></div>
   <div class="veil"></div>
   <p id="sans3d" hidden>La carte 3D ne peut pas s’afficher sur cet appareil. La liste des biens reste utilisable.</p>
   <div class="controls" role="group" aria-label="Déplacer la vue">

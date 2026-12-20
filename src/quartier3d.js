@@ -25,7 +25,10 @@ function cadre(p) { // plus petit rectangle orienté sur un des côtés
   } return best;
 }
 const NOMS = { R: 'Rue', AV: 'Avenue', BD: 'Boulevard', PL: 'Place', ALL: 'Allée', IMP: 'Impasse', CHE: 'Chemin', SQ: 'Square', CRS: 'Cours', PAS: 'Passage', RES: 'Résidence', QU: 'Quai' };
-const nomRue = n => n.split(' ').map((m, i) => !i && NOMS[m] || (/^(DE|DU|DES|LA|LE|LES|ET)$/.test(m) ? m.toLowerCase() : m[0] + m.slice(1).toLowerCase())).join(' ');
+const ACCENTS = { General: 'Général', Eglise: 'Église', Chateau: 'Château', Velodrome: 'Vélodrome', Ile: 'Île', Jerome: 'Jérôme', Exupery: 'Exupéry' }, mot = m => { m = m[0] + m.slice(1).toLowerCase(); return ACCENTS[m] || m; };
+export const nomRue = n => n !== n.toUpperCase() ? n : n.split(' ').map((m, i) => !i && NOMS[m] || (/^(DE|DU|DES|LA|LE|LES|ET)$/.test(m) ? m.toLowerCase() : m.replace(/^[LD]'/, a => a.toLowerCase()).replace(/[A-Z]+/g, mot))).join(' ').replace(/'/g, '’');
+// rue nommée la plus proche d'un point
+export const rueProche = (geo, x, z) => { let d = 1e9, n = ''; for (const r of geo.rues) if (r.n) for (let i = 1; i < r.p.length; i++) { const e = distSeg(x, z, r.p[i - 1], r.p[i]); if (e < d) { d = e; n = r.n; } } return nomRue(n); };
 export const niveaux = b => Math.max(1, Math.min(Math.max(b.f, Math.round(b.h / 2.95)), Math.floor(b.h / 2.5)));
 
 export function buildQuartier(geo, biens) {
@@ -74,7 +77,7 @@ export function buildQuartier(geo, biens) {
   for (const v of geo.bois) { trace(v, true); g.fillStyle = '#8bad6c'; g.fill(); }
   for (const [c, d] of [['#d9d4c8', 3.4], ['#aeb4b6', .6]]) for (const r of geo.rues) { trace(r.p); g.lineWidth = r.w + d; g.strokeStyle = c; g.stroke(); }
   for (const p of geo.piscines) { trace(p, true); g.fillStyle = '#5cb6d3'; g.strokeStyle = '#f3efe4'; g.lineWidth = 1.4; g.stroke(); g.fill(); }
-  const longs = {}; for (const r of geo.rues) if (r.n) r.p.slice(1).forEach((b, i) => { const a = r.p[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]), x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2; if (Math.abs(x) < DX - 15 && Math.abs(z) < DZ - 15 && l > (longs[r.n]?.l || 0)) longs[r.n] = { l, x, z, r: Math.atan2(b[1] - a[1], b[0] - a[0]) }; });
+  const longs = {}; for (const r of geo.rues) if (r.n && r.i > 4) r.p.slice(1).forEach((b, i) => { const a = r.p[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]), x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2; if (Math.abs(x) < DX - 15 && Math.abs(z) < DZ - 15 && l > (longs[r.n]?.l || 0)) longs[r.n] = { l, x, z, r: Math.atan2(b[1] - a[1], b[0] - a[0]) }; });
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 4px Figtree, system-ui, sans-serif'; g.fillStyle = '#2b3942';
   for (const n in longs) { const o = longs[n], t = nomRue(n); if (g.measureText(t).width > o.l + 12) continue; g.save(); g.translate(o.x, o.z); let a = o.r; if (a > Math.PI / 2) a -= Math.PI; if (a <= -Math.PI / 2) a += Math.PI; g.rotate(a); g.fillText(t, 0, .2); g.restore(); }
   const tx = new T.CanvasTexture(cv); tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 8;
