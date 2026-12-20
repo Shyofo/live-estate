@@ -2,8 +2,8 @@
 // Seuls les biens localisés à l'adresse ou à la rue sont gardés, pour pouvoir les placer sur la carte.
 // npm run annonces          compte seulement les biens disponibles
 // npm run annonces -- 10    récupère 10 ventes et 10 locations (facturées au résultat)
-// npm run annonces -- zone [bouscat]          récupère tous les biens à l'adresse dans une zone modélisée en 3D (facturé au résultat)
-// npm run annonces -- zone [bouscat] compter  compte seulement, sans rien facturer
+// npm run annonces -- zone [bouscat|entre]          récupère tous les biens à l'adresse dans un rond de 350 m, ou entre les deux (facturé au résultat)
+// npm run annonces -- zone [bouscat|entre] compter  compte seulement, sans rien facturer
 // La clé est lue dans .env et n'est jamais envoyée au navigateur ni enregistrée ailleurs.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
@@ -17,9 +17,15 @@ if (!key) stop('Clé absente : ouvre .env et colle ta clé après STREAM_ESTATE_
 // Pour l'API, le code postal 33200 désigne tout Bordeaux : on passe donc par le contour du quartier.
 const ZONE = { countryCode: 'FR', in: { uniqueCodes: ['33069'], geoShapes: [JSON.parse(readFileSync(new URL('cauderan.json', import.meta.url), 'utf8')).contour] }, accuracy: ['PRECISE', 'STREET'] };
 
-const ZONES = JSON.parse(readFileSync(new URL('zones.json', import.meta.url), 'utf8')), reste = process.argv.slice(3), compter = reste.includes('compter'), nomZone = reste.find(a => a !== 'compter') || 'cauderan', Z = ZONES[nomZone];
-if (!Z) stop('Zone inconnue : ' + nomZone);
-const CERCLE = { in: { centerPoint: { latitude: Z.lat, longitude: Z.lon, radiusKm: 0.35 } }, accuracy: ['PRECISE'] };
+const CFG = JSON.parse(readFileSync(new URL('zones.json', import.meta.url), 'utf8')), ZONES = CFG.zones, reste = process.argv.slice(3), compter = reste.includes('compter'), nomZone = reste.find(a => a !== 'compter') || 'cauderan', entre = nomZone === 'entre', Z = ZONES[nomZone], LIMITE = entre ? 70 : 40;
+if (!Z && !entre) stop('Zone inconnue : ' + nomZone);
+// Le rectangle du secteur moins les deux ronds déjà récupérés, en deux moitiés : l'API ignore les trous d'un polygone.
+function moities() {
+  const { lat, lon, dx, dz } = CFG.secteur, kx = 111320 * Math.cos(lat * Math.PI / 180), kz = 111132, geo = ([x, z]) => [+(lon + x / kx).toFixed(6), +(lat - z / kz).toFixed(6)], c = k => [(ZONES[k].lon - lon) * kx, (lat - ZONES[k].lat) * kz];
+  const arc = ([x, z], haut) => Array.from({ length: 41 }, (_, i) => { const a = i / 40 * Math.PI; return [x + 351 * Math.cos(a), z + (haut ? -1 : 1) * 351 * Math.sin(a)]; }), A = c('cauderan'), B = c('bouscat');
+  return [true, false].map(haut => { const l = [[-dx, haut ? -dz : dz], [dx, haut ? -dz : dz], [dx, B[1]], ...arc(B, haut), ...arc(A, haut), [-dx, A[1]]]; if (haut) l.reverse(); l.push(l[0]); return { type: 'Polygon', coordinates: [l.map(geo)] }; });
+}
+const CERCLE = entre ? { countryCode: 'FR', in: { geoShapes: moities() }, accuracy: ['PRECISE'] } : { in: { centerPoint: { latitude: Z.lat, longitude: Z.lon, radiusKm: 0.35 } }, accuracy: ['PRECISE'] };
 
 async function chercher(type, size, lieu = ZONE) {
   const r = await fetch(base + '/properties', {
@@ -40,7 +46,7 @@ mkdirSync('donnees', { recursive: true });
 if (zone) {
   const types = [['ventes', 'SELL'], ['locations', 'RENT']], totaux = await Promise.all(types.map(([, t]) => chercher(t, 0, CERCLE).then(d => d.meta.totalItems)));
   console.log(`Dans la zone : ${totaux[0]} ventes, ${totaux[1]} locations`);
-  if (!compter && totaux.some(t => t > MAX) || !compter && totaux[0] + totaux[1] > 40) stop('Plus de 40 biens : rien n’a été récupéré, pour ne pas dépenser plus que prévu.');
+  if (!compter && totaux.some(t => t > MAX) || !compter && totaux[0] + totaux[1] > LIMITE) stop('Plus de ' + LIMITE + ' biens : rien n’a été récupéré, pour ne pas dépenser plus que prévu.');
   if (!compter) for (const [i, [nom, t]] of types.entries()) if (totaux[i]) writeFileSync(`donnees/${nomZone === 'cauderan' ? 'zone' : nomZone}-${nom}.json`, JSON.stringify(sansContacts(await chercher(t, totaux[i], CERCLE)), null, 1));
 } else for (const [nom, type] of [['ventes', 'SELL'], ['locations', 'RENT']]) {
   const d = sansContacts(await chercher(type, n)), f = `donnees/${nom}${n ? '' : '-comptage'}.json`;

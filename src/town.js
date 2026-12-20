@@ -11,6 +11,8 @@ export const COL = { vente: 0xe23d12, location: 0x2347d9 };
 export const SIZE = { W, D };
 
 /* --- volumes regroupés en un seul maillage --- */
+// dessin gardé en mémoire ordinaire : sur la puce graphique, Chrome peut le perdre avant la copie, et le sol devient noir
+const LU = { willReadFrequently: true };
 export class Solid {
   p = []; n = []; c = [];
   tri(a, b, c, ca, cb, cc) {
@@ -43,7 +45,7 @@ export class Solid {
 /* --- fenêtres dessinées une fois, puis répétées --- */
 export function windowMaterials(kind, tint) {
   const draw = glow => {
-    const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+    const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d', LU);
     const r = (f, x, y, w, h) => { g.fillStyle = glow ? (f === 'glass' ? '#ffd79a' : '#000') : (f === 'glass' ? '#4d6472' : f); g.fillRect(x, y, w, h); };
     if (glow) { g.fillStyle = '#000'; g.fillRect(0, 0, 128, 128); }
     if (kind === 'old') {
@@ -60,7 +62,7 @@ export function windowMaterials(kind, tint) {
 
 function groundTexture(cells, lanes) {
   const s = 6.4, c = document.createElement('canvas'); c.width = W * s; c.height = D * s;
-  const g = c.getContext('2d'), rnd = rng(9); g.scale(s, s); g.translate(W / 2, D / 2);
+  const g = c.getContext('2d', LU), rnd = rng(9); g.scale(s, s); g.translate(W / 2, D / 2);
   g.fillStyle = '#86a86a'; g.fillRect(-W / 2, -D / 2, W, D);
   for (let i = 0; i < 500; i++) { g.fillStyle = i % 2 ? 'rgba(120,158,88,.35)' : 'rgba(160,190,118,.3)'; g.beginPath(); g.ellipse((rnd() - .5) * W, (rnd() - .5) * D, 3 + rnd() * 8, 2 + rnd() * 5, rnd() * 3, 0, 7); g.fill(); }
   // surface suivant la courbe du fleuve
@@ -246,7 +248,7 @@ export function buildTown() {
 export function buildRoom() {
   const g = new T.Group(), w = 6, h = 2.75, d = 4.6, basic = o => new T.MeshBasicMaterial(o);
   const wall = basic({ color: '#e7e2d8' }), white = basic({ color: '#fbf9f4' }), shade = basic({ color: '#d2cbbf' }), rail = basic({ color: '#34424c' });
-  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d', LU);
   for (let i = 0; i < 8; i++) for (let j = -1; j < 2; j++) { x.fillStyle = ['#b98d5f', '#c2976a', '#ae8256', '#c79e72'][(i * 3 + j + 4) % 4]; x.fillRect(i * 32, j * 128 + (i % 2) * 64, 31, 127); }
   const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.repeat.set(3, 2); tx.anisotropy = 8; const floor = basic({ map: tx });
   const box = (m, sx, sy, sz, px, py, pz) => { const o = new T.Mesh(new T.BoxGeometry(sx, sy, sz), m); o.position.set(px, py, pz); g.add(o); };

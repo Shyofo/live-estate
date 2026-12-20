@@ -23,39 +23,50 @@ export function createStage(canvas, { shadow = 4096, keep = false, onSky, ville 
   const gl = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: keep, powerPreference: 'high-performance' });
   gl.setClearColor(0, 0); gl.toneMapping = T.NeutralToneMapping; gl.toneMappingExposure = 1.02;
   gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFShadowMap; gl.shadowMap.autoUpdate = false;
-  const scene = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, 1, 1600), town = ville(), room = buildRoom();
+  const scene = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, 1, 1600), town = ville(), room = buildRoom(), murs = [].concat(town.solids), feuilles = [].concat(town.crown);
   scene.add(town.group, room);
   const sun = new T.DirectionalLight('#fff', 3), hemi = new T.HemisphereLight('#fff', '#fff', 1.6);
   sun.castShadow = true; sun.shadow.mapSize.set(shadow, shadow); sun.shadow.bias = -.0006; sun.shadow.normalBias = .25;
   const size = town.size || { ...SIZE, haut: 30 }, loin = town.rayon ? town.rayon + 100 : 350;
-  if (town.rayon) { sun.shadow.normalBias = .5; Object.assign(sun.shadow.camera, { left: -town.rayon, right: town.rayon, top: town.rayon, bottom: -town.rayon, near: 50, far: loin + town.rayon }); }
+  if (town.rayon) Object.assign(sun.shadow.camera, { near: 10, far: loin + town.rayon + 200 });
   else Object.assign(sun.shadow.camera, { left: -190, right: 190, top: 165, bottom: -165, near: 50, far: 700 }); scene.add(sun, sun.target, hemi);
   // au loin, seulement depuis une fenêtre : la plaine et des collines
   const far = new T.Group(), plain = new T.MeshBasicMaterial({ color: '#9db58f' }), ridge = new T.MeshBasicMaterial({ color: '#9fb9c4' });
-  const disc = new T.Mesh(new T.RingGeometry(1, 1200, 48), plain); disc.rotation.x = -Math.PI / 2; disc.position.y = -3.6; far.add(disc);
+  const disc = new T.Mesh(new T.RingGeometry(1, town.rayon ? town.rayon * 2.5 : 1200, 48), plain); disc.rotation.x = -Math.PI / 2; disc.position.y = -3.6; far.add(disc);
   if (!town.plat) for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, m = new T.Mesh(new T.SphereGeometry(1, 20, 10), ridge); m.position.set(Math.cos(a) * 760, -10, Math.sin(a) * 760); m.scale.set(150 + 60 * Math.sin(i * 2.3), 34 + 22 * Math.sin(i * 1.7), 150); far.add(m); }
   far.visible = false; scene.add(far);
 
   let w = 1, h = 1, queued = false, hour = 16.5, view, inside = null, tween = 0;
   const api = { town, scene, cam, gl, get view() { return view; }, get hour() { return hour; }, get w() { return w; }, get h() { return h; }, after: [] };
-  let check = 0;
+  let check = 0, net = 1, vite = false;
+  // grand secteur : un peu moins de pixels pendant le mouvement, image nette dès l'arrêt
+  const finesse = v => { v = v && !!town.rayon && w * h * net * net > 6e5; if (v === vite) return; vite = v; v ? canvas.dataset.brouillon = '' : delete canvas.dataset.brouillon; gl.setPixelRatio(v ? Math.sqrt(5.2e5 / (w * h)) : net); };
   const draw = () => {
     queued = false; if (!view) return; gl.render(scene, cam); api.after.forEach(f => f());
     // rendu à la demande : une image ratée resterait affichée, on redessine donc une fois au repos
-    clearTimeout(check); check = setTimeout(() => { gl.shadowMap.needsUpdate = true; gl.render(scene, cam); }, 250);
+    clearTimeout(check); check = setTimeout(() => { if ('moving' in canvas.dataset) return; finesse(false); gl.shadowMap.needsUpdate = true; gl.render(scene, cam); }, 250);
   };
   const again = () => { gl.shadowMap.needsUpdate = true; api.request(); };
   canvas.addEventListener('webglcontextrestored', again); document.addEventListener('visibilitychange', () => { if (!document.hidden) again(); });
   api.draw = draw;
   api.request = () => { if (!queued) { queued = true; requestAnimationFrame(draw); } };
 
-  api.size = (nw, nh, dpr = Math.min(devicePixelRatio || 1, 1.75)) => { w = Math.max(1, nw); h = Math.max(1, nh); gl.setPixelRatio(dpr); gl.setSize(w, h, false); if (view) api.set(view); };
+  api.size = (nw, nh, dpr = Math.min(devicePixelRatio || 1, 1.75)) => { w = Math.max(1, nw); h = Math.max(1, nh); net = dpr; vite = false; delete canvas.dataset.brouillon; gl.setPixelRatio(dpr); gl.setSize(w, h, false); if (view) api.set(view); };
 
+  // grand secteur : l'ombre se concentre sur la partie regardée, pour rester nette
+  const ombre = { r: 0, c: new T.Vector3(), dir: new T.Vector3(0, 1, 0) };
+  const poser = () => { sun.target.position.copy(ombre.c); sun.position.copy(ombre.dir).multiplyScalar(loin).add(ombre.c); sun.target.updateMatrixWorld(); };
+  const cadrer = v => {
+    town.detail?.(v.pos.distanceTo(v.look));
+    const r = Math.min(town.rayon, Math.max(450, v.pos.distanceTo(v.look) * 1.05)), c = r >= town.rayon ? new T.Vector3() : v.look.clone().setY(0);
+    if (ombre.r && r / ombre.r < 1.3 && r / ombre.r > .6 && c.distanceTo(ombre.c) < ombre.r * .25) return;
+    ombre.r = r; ombre.c.copy(c); Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = Math.max(.35, r / 1100); poser(); gl.shadowMap.needsUpdate = true;
+  };
   const tag = new T.Color();
   api.setHour = v => {
     hour = v; const s = sunAt(v), [top, low, light, sky, ground] = mixKeys(SKY, s.el), day = Math.min(1, Math.max(0, (s.el + 3) / 12));
     const dir = s.dir.clone(); if (dir.y < .06) { dir.y = .06; dir.normalize(); }
-    sun.position.copy(dir).multiplyScalar(loin); sun.color.copy(light); sun.intensity = 2.9 * day ** .6; hemi.color.copy(sky); hemi.groundColor.copy(ground); hemi.intensity = 1.55 + 1.35 * day;
+    ombre.dir.copy(dir); poser(); sun.color.copy(light); sun.intensity = 2.9 * day ** .6; hemi.color.copy(sky); hemi.groundColor.copy(ground); hemi.intensity = 1.55 + 1.35 * day;
     const glow = Math.max(0, 1 - Math.max(0, s.el - 1) / 9); new Set(town.lit).forEach(m => { m.emissiveIntensity = glow * 1.15; });
     for (const k in town.homes) town.homes[k].mat.emissiveIntensity = .12 + glow * .5;
     for (const [m, c] of room.userData.mats) m.color.copy(c).multiply(tag.copy(sky).lerp(new T.Color('#fff'), .75)).multiplyScalar(.5 + .5 * day);
@@ -65,7 +76,7 @@ export function createStage(canvas, { shadow = 4096, keep = false, onSky, ville 
 
   /* --- vues --- */
   api.set = v => {
-    view = v; cam.fov = v.fov; cam.aspect = w / h; cam.near = v.near || 2; cam.far = Math.max(1800, v.pos.distanceTo(v.look) + 700);
+    finesse(true); view = v; cam.fov = v.fov; cam.aspect = w / h; cam.near = v.near || (town.rayon ? Math.min(40, Math.max(2, v.pos.distanceTo(v.look) * .02)) : 2); cam.far = Math.max(1800, v.pos.distanceTo(v.look) + (town.rayon ? town.rayon * 2.5 : 700)); if (town.rayon) cadrer(v);
     cam.position.copy(v.pos); cam.up.set(0, 1, 0); cam.lookAt(v.look);
     cam.setViewOffset(w, h, -(v.ox || 0) * w, -(v.oy || 0) * h, w, h); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); api.request();
   };
@@ -104,20 +115,20 @@ export function createStage(canvas, { shadow = 4096, keep = false, onSky, ville 
   const COL_OF = Object.fromEntries(Object.entries(town.homes).map(([k, o]) => [k, o.mat.color.getHex()]));
   api.project = p => { const q = p.clone().project(cam); return { x: (q.x / 2 + .5) * w, y: (.5 - q.y / 2) * h, z: q.z }; };
   const ray = new T.Raycaster();
-  api.hit = (x, y) => { ray.setFromCamera(new T.Vector2(x / w * 2 - 1, 1 - y / h * 2), cam); ray.far = Infinity; const o = ray.intersectObjects([town.solids, ...Object.values(town.homes).filter(k => k.g.visible).map(k => k.g)], true)[0]; return o?.object.userData.id || (o && o.object.parent?.children[0]?.userData.id); };
+  api.hit = (x, y) => { ray.setFromCamera(new T.Vector2(x / w * 2 - 1, 1 - y / h * 2), cam); ray.far = Infinity; const o = ray.intersectObjects([...murs, ...Object.values(town.homes).filter(k => k.g.visible).map(k => k.g)], true)[0]; return o?.object.userData.id || (o && o.object.parent?.children[0]?.userData.id); };
   // tourne autour du bien jusqu'à trouver un angle où rien ne le cache
   api.clearOrbit = (id, dist) => {
     const k = town.homes[id], base = Math.atan2(k.n.x, k.n.z), ends = [-.35, 0, .35].map(f => k.at(k.off + f * k.b.w / (k.b.kind === 'house' ? 1 : 2), k.floorY + 1.2, k.b.d / 2 + .6)); let best, top = -1;
     for (const pol of [60, 52, 44, 34, 24]) for (const a of [.5, -.5, .2, -.2, .9, -.9]) {
       const o = { az: base + a, pol: pol * RAD, dist, target: k.front.clone(), fov: 30 }, v = api.orbit(o); let n = 0;
-      for (const p of ends) { const d = v.pos.clone().sub(p), far = d.length(); ray.set(p, d.normalize()); ray.far = far; if (!ray.intersectObjects([town.solids, town.crown], false).length) n++; }
+      for (const p of ends) { const d = v.pos.clone().sub(p), far = d.length(); ray.set(p, d.normalize()); ray.far = far; if (!ray.intersectObjects([...murs, ...feuilles], false).length) n++; }
       if (n > top) { top = n; best = o; } if (n === 3) return o;
     } return best;
   };
   // heures de soleil direct sur la façade, mesurées sur la maquette
   api.sunHours = id => {
     const k = town.homes[id], p = k.at(k.off, k.floorY + 1.3, k.b.d / 2 + (k.b.kind === 'new' ? 1.7 : .9)), out = [];
-    for (let t = 5.5; t < 22; t += .25) { const s = sunAt(t); if (s.el < 1 || s.dir.dot(k.n) < .05) continue; ray.set(p, s.dir); ray.far = 600; if (!ray.intersectObjects([town.solids, town.crown], false).length) out.push(t); }
+    for (let t = 5.5; t < 22; t += .25) { const s = sunAt(t); if (s.el < 1 || s.dir.dot(k.n) < .05) continue; ray.set(p, s.dir); ray.far = 600; if (!ray.intersectObjects([...murs, ...feuilles], false).length) out.push(t); }
     return out;
   };
   return api;

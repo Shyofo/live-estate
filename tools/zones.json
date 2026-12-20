@@ -1,13 +1,9 @@
 {
-  "cauderan": {
-    "nom": "Caudéran", "titre": "Caudéran, autour de l’avenue du Général Leclerc", "lat": 44.8548, "lon": -0.6134,
-    "vers": [["Mairie de Bordeaux", "Bordeaux centre"], ["Mairie du Bouscat", "Le Bouscat"], ["Parc Bordelais", "Parc Bordelais"]], "communes": ["Mérignac", "Eysines"],
-    "ailleurs": "bruges|saint[- ]augustin|m[ée]rignac|eysines|chartrons"
-  },
-  "bouscat": {
-    "nom": "Le Bouscat", "titre": "Le Bouscat, autour de la mairie", "lat": 44.865, "lon": -0.6,
-    "vers": [["Mairie de Bordeaux", "Bordeaux centre"], ["Bordeaux - Mairie de Quartier Caudéran", "Caudéran"], ["Parc Bordelais", "Parc Bordelais"]], "communes": ["Bruges", "Eysines"],
-    "ailleurs": "bruges|saint[- ]augustin|m[ée]rignac|eysines|chartrons|caud[ée]ran",
-    "texteAilleurs": "quartier[^.]{0,25}lafon|proche de l.hippodrome"
+  "secteur": { "lat": 44.8599, "lon": -0.6067, "dx": 940, "dz": 958, "vers": [["Mairie de Bordeaux", "Bordeaux centre"]], "communes": ["Mérignac", "Eysines", "Bruges"] },
+  "ailleurs": "bruges|saint[- ]augustin|m[ée]rignac|eysines|chartrons",
+  "texteAilleurs": "quartier[^.]{0,25}lafon|proche de l.hippodrome",
+  "zones": {
+    "cauderan": { "nom": "Caudéran", "lat": 44.8548, "lon": -0.6134 },
+    "bouscat": { "nom": "Le Bouscat", "lat": 44.865, "lon": -0.6 }
   }
 }
