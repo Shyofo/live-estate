@@ -25,7 +25,7 @@ function cadre(p) { // plus petit rectangle orienté sur un des côtés
   } return best;
 }
 const NOMS = { R: 'Rue', AV: 'Avenue', BD: 'Boulevard', PL: 'Place', ALL: 'Allée', IMP: 'Impasse', CHE: 'Chemin', SQ: 'Square', CRS: 'Cours', PAS: 'Passage', RES: 'Résidence', QU: 'Quai' };
-const ACCENTS = { General: 'Général', Eglise: 'Église', Chateau: 'Château', Velodrome: 'Vélodrome', Ile: 'Île', Jerome: 'Jérôme', Exupery: 'Exupéry' }, mot = m => { m = m[0] + m.slice(1).toLowerCase(); return ACCENTS[m] || m; };
+const ACCENTS = { General: 'Général', Eglise: 'Église', Chateau: 'Château', Velodrome: 'Vélodrome', Ile: 'Île', Jerome: 'Jérôme', Exupery: 'Exupéry', Liberation: 'Libération', Leon: 'Léon', Republique: 'République', Felix: 'Félix', Andre: 'André', Rene: 'René', Frederic: 'Frédéric', Emile: 'Émile', Ecole: 'École', President: 'Président', Ecoles: 'Écoles', Poincare: 'Poincaré', Moliere: 'Molière', Traite: 'Traité', Leo: 'Léo', Formige: 'Formigé', Ecus: 'Écus', Hotel: 'Hôtel', Theodore: 'Théodore' }, mot = m => { m = m[0] + m.slice(1).toLowerCase(); return ACCENTS[m] || m; };
 export const nomRue = n => n !== n.toUpperCase() ? n : n.split(' ').map((m, i) => !i && NOMS[m] || (/^(DE|DU|DES|LA|LE|LES|ET)$/.test(m) ? m.toLowerCase() : m.replace(/^[LD]'/, a => a.toLowerCase()).replace(/[A-Z]+/g, mot))).join(' ').replace(/'/g, '’');
 // rue nommée la plus proche d'un point
 export const rueProche = (geo, x, z) => { let d = 1e9, n = ''; for (const r of geo.rues) if (r.n) for (let i = 1; i < r.p.length; i++) { const e = distSeg(x, z, r.p[i - 1], r.p[i]); if (e < d) { d = e; n = r.n; } } return nomRue(n); };

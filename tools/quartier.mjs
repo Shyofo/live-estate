@@ -1,14 +1,17 @@
-// Prépare le vrai quartier de Caudéran pour la carte 3D.
+// Prépare une vraie zone (Caudéran par défaut, ou bouscat) pour la carte 3D. Zones : tools/zones.json
+// node tools/quartier.mjs bouscat [reperes|biens]   même chose pour Le Bouscat
 // node tools/quartier.mjs          retélécharge la géographie (IGN BD TOPO, OpenStreetMap) puis place les biens
 // node tools/quartier.mjs reperes  retélécharge seulement les noms de lieux
 // node tools/quartier.mjs biens    replace seulement les biens de donnees/zone-*.json
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
-const LAT = 44.8548, LON = -.6134, DX = 410, DZ = 390; // centre et demi-dimensions en mètres
+const args = process.argv.slice(2), ZONES = JSON.parse(readFileSync('tools/zones.json', 'utf8')), ZONE = args.find(a => ZONES[a]) || 'cauderan', action = args.find(a => a !== ZONE), Z = ZONES[ZONE], principal = ZONE === 'cauderan';
+if (action && !['reperes', 'biens'].includes(action)) { console.error('Action ou zone inconnue : ' + action); process.exit(1); }
+const { lat: LAT, lon: LON } = Z, DX = 410, DZ = 390; // centre et demi-dimensions en mètres
 const KX = 111320 * Math.cos(LAT * Math.PI / 180), KZ = 111132, r1 = v => Math.round(v * 10) / 10;
 const loc = ([lon, lat]) => [r1((lon - LON) * KX), r1(-(lat - LAT) * KZ)];
 const BB = [LAT - DZ / KZ, LON - DX / KX, LAT + DZ / KZ, LON + DX / KX].map(v => v.toFixed(6)).join(',');
-const GEO = 'src/cauderan-geo.json', COPIE = 'donnees/osm.json';
+const GEO = `src/${ZONE}-geo.json`, COPIE = principal ? 'donnees/osm.json' : `donnees/osm-${ZONE}.json`;
 const aire = p => p.reduce((s, [x, z], i) => { const [a, b] = p[(i + 1) % p.length]; return s + x * b - a * z; }, 0) / 2;
 const dedans = (x, z, p) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > z !== p[j][1] > z && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };
 const distSeg = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(a[0] + t * dx - x, a[1] + t * dz - z); };
@@ -21,14 +24,14 @@ async function ign(couche, bb = BB) {
 }
 // lieux connus dans la zone, et directions des lieux voisins (IGN)
 async function reperes() {
-  const nom = n => /^Poste/.test(n) ? 'La Poste' : /Mairie de Quartier/.test(n) ? 'Mairie de Caudéran' : n.replace('Élémentaire ', '').replace('Primaire ', '').replace('EHPAD ', '');
+  const nom = n => /^Poste/.test(n) ? 'La Poste' : /^Commissariat/.test(n) ? 'Commissariat' : /Mairie de Quartier/.test(n) ? 'Mairie de Caudéran' : n.replace('Élémentaire ', '').replace('Primaire ', '').replace('EHPAD ', '');
   const centre = g => { const p = polys(g).flatMap(c => c[0]), q = p.length ? p : [g.coordinates.flat(2).slice(0, 2)]; return loc([q.reduce((s, a) => s + a[0], 0) / q.length, q.reduce((s, a) => s + a[1], 0) / q.length]); };
   const large = (await ign('zone_d_activite_ou_d_interet', '44.836,-0.635,44.870,-0.575')).filter(f => f.properties.toponyme).map(f => ({ n: f.properties.toponyme, k: f.properties.nature, p: centre(f.geometry) }));
   const trouve = (cherche, n) => { const l = large.find(q => q.n === cherche); if (!l) throw Error('repère absent : ' + cherche); return { n, x: l.p[0], z: l.p[1] }; };
-  const communes = (await ign('zone_d_habitation', '44.82,-0.67,44.89,-0.57')).filter(f => ['Mérignac', 'Eysines'].includes(f.properties.toponyme)).map(f => { const [x, z] = centre(f.geometry); return { n: f.properties.toponyme, x, z }; });
+  const communes = (await ign('zone_d_habitation', '44.82,-0.67,44.89,-0.57')).filter(f => Z.communes.includes(f.properties.toponyme) && f.properties.nature === 'Lieu-dit habité').map(f => { const [x, z] = centre(f.geometry); return { n: f.properties.toponyme, x, z }; });
   return {
     lieux: large.filter(({ k, p }) => !/retraite/.test(k) && Math.abs(p[0]) < DX - 5 && Math.abs(p[1]) < DZ - 5).map(({ n, k, p }) => ({ n: nom(n), k: /Culte/.test(k) ? 'eglise' : /Mairie/.test(k) ? 'mairie' : /Espace/.test(k) ? 'parc' : /Enseign|Coll/.test(k) ? 'ecole' : 'service', x: p[0], z: p[1] })),
-    vers: [trouve('Mairie de Bordeaux', 'Bordeaux centre'), trouve('Mairie du Bouscat', 'Le Bouscat'), trouve('Parc Bordelais', 'Parc Bordelais'), ...communes]
+    vers: [...Z.vers.map(v => trouve(...v)), ...communes]
   };
 }
 async function osm() {
@@ -38,18 +41,26 @@ async function osm() {
     const r = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: new URLSearchParams({ data: q }), headers: { 'User-Agent': 'projet-carte-local/0.1' }, signal: AbortSignal.timeout(90000) });
     if (r.ok) { const e = (await r.json()).elements; writeFileSync(COPIE, JSON.stringify(e)); return e; }
     if (existsSync(COPIE)) { console.warn('OpenStreetMap ' + r.status + ' : copie locale utilisée (' + COPIE + ')'); return JSON.parse(readFileSync(COPIE, 'utf8')); }
-    if (essai === 3 || ![429, 502, 503, 504].includes(r.status)) throw Error('OpenStreetMap ' + r.status);
+    if (essai === 3) return osmDirect();
+    if (![429, 502, 503, 504].includes(r.status)) throw Error('OpenStreetMap ' + r.status);
     await r.body?.cancel(); await new Promise(k => setTimeout(k, essai * 6000));
   }
+}
+// secours si Overpass est indisponible : l'API officielle d'OpenStreetMap, pour ce seul rectangle
+async function osmDirect() {
+  const [a, b, c, d] = BB.split(','), r = await fetch(`https://api.openstreetmap.org/api/0.6/map.json?bbox=${b},${a},${d},${c}`, { headers: { 'User-Agent': 'projet-carte-local/0.1' }, signal: AbortSignal.timeout(90000) }); if (!r.ok) throw Error('OpenStreetMap ' + r.status);
+  const l = (await r.json()).elements, pts = new Map(l.filter(e => e.type === 'node').map(e => [e.id, e])); console.warn('Overpass indisponible : API OpenStreetMap utilisée');
+  const e = l.filter(e => e.type === 'node' ? e.tags?.natural === 'tree' : e.type === 'way' && (/^(swimming_pool|park|garden|pitch|track)$/.test(e.tags?.leisure || '') || e.tags?.landuse === 'grass')).map(e => e.type === 'node' ? e : { type: 'way', id: e.id, tags: e.tags, geometry: e.nodes.map(n => pts.get(n)).filter(Boolean).map(n => ({ lon: n.lon, lat: n.lat })) });
+  writeFileSync(COPIE, JSON.stringify(e)); return e;
 }
 // anneau local, sans point final ni points confondus, toujours dans le même sens
 function anneau(c) { let p = c.map(loc).filter((a, i, l) => !i || Math.hypot(a[0] - l[i - 1][0], a[1] - l[i - 1][1]) > .25); while (p.length > 1 && Math.hypot(p[0][0] - p.at(-1)[0], p[0][1] - p.at(-1)[1]) < .25) p.pop(); return aire(p) < 0 ? p.reverse() : p; }
 const polys = g => g.type === 'MultiPolygon' ? g.coordinates : g.type === 'Polygon' ? [g.coordinates] : [];
 const lignes = g => g.type === 'MultiLineString' ? g.coordinates : g.type === 'LineString' ? [g.coordinates] : [];
 
-if (process.argv[2] === 'reperes' && existsSync(GEO)) {
+if (action === 'reperes' && existsSync(GEO)) {
   const g = { ...JSON.parse(readFileSync(GEO, 'utf8')), ...await reperes() }; writeFileSync(GEO, JSON.stringify(g)); console.log(g.lieux, g.vers);
-} else if (process.argv[2] !== 'biens' || !existsSync(GEO)) {
+} else if (action !== 'biens' || !existsSync(GEO)) {
   const [bat, routes, veg, o, noms] = await Promise.all([ign('batiment'), ign('troncon_de_route'), ign('zone_de_vegetation'), osm(), reperes()]);
   const batiments = bat.flatMap(({ geometry, properties: q }) => polys(geometry).map(c => ({ p: anneau(c[0]), o: c.slice(1).map(anneau).filter(x => x.length > 2), h: q.hauteur ?? 4, f: q.nombre_d_etages || 0, l: q.nombre_de_logements || 0, u: { 'Résidentiel': 'r', 'Commercial et services': 'c', Annexe: 'a', Religieux: 'e' }[q.usage_1] || 'i', t: (q.materiaux_de_la_toiture || '')[0] || '' }))).filter(b => b.p.length > 2 && b.p.every(([x, z]) => Math.abs(x) < DX - 2 && Math.abs(z) < DZ - 2) && Math.abs(aire(b.p)) > 4);
   const geo = {
@@ -66,10 +77,10 @@ if (process.argv[2] === 'reperes' && existsSync(GEO)) {
 /* --- placer les biens, en restant prudent --- */
 const geo = JSON.parse(readFileSync(GEO, 'utf8')), lire = f => existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : [];
 const niveaux = b => Math.max(b.f, Math.floor((b.h + .6) / 2.8), 1);
-const bruts = [...lire('donnees/zone-ventes.json'), ...lire('donnees/zone-locations.json')];
+const bruts = [...lire(`donnees/${principal ? 'zone' : ZONE}-ventes.json`), ...lire(`donnees/${principal ? 'zone' : ZONE}-locations.json`)];
 // Un même point pour des maisons et des appartements sans rapport est une position par défaut, pas une adresse.
 const cle = a => a.property.location.geometry.coordinates.join(), types = {}; for (const a of bruts) (types[cle(a)] ??= new Set()).add(a.property.propertyType);
-const AILLEURS = /bruges|saint[- ]augustin|m[ée]rignac|eysines|chartrons/i;
+const AILLEURS = new RegExp(Z.ailleurs, 'i'), ICI = new RegExp(Z.nom.replace('é', '[ée]'), 'i');
 const biens = bruts.map(a => {
   const p = a.property, u = p.unit || {}, [x, z] = loc(p.location.geometry.coordinates), maison = p.propertyType === 'HOUSE', et = u.floor ?? (u.groundFloor ? 0 : null), m2 = p.area.displayed;
   const c = geo.batiments.map((b, i) => ({ i, b, d: distPoly(x, z, b.p), s: aire(b.p) })).filter(({ b, d, s }) => {
@@ -78,7 +89,7 @@ const biens = bruts.map(a => {
     return (b.l > 1 || b.u !== 'r' && s > 80 || s * niveaux(b) > m2 * 1.7) && (et === null || niveaux(b) > et) && s > m2 * .35;
   }).sort((a, b) => a.d - b.d);
   // sûr : le point est sur le bâtiment ou tout près, et aucun autre candidat n'est aussi proche
-  const flou = types[cle(a)].size > 1 || AILLEURS.test(p.body.title);
+  const flou = types[cle(a)].size > 1 || AILLEURS.test(p.body.title) && (principal || !ICI.test(p.body.title)) || !!Z.texteAilleurs && new RegExp(Z.texteAilleurs, 'i').test(p.body.description || '');
   // probable : étage élevé, et un seul immeuble assez haut dans les 60 m
   const hauts = maison || flou || !(et >= 3) ? [] : geo.batiments.map((b, i) => ({ i, b, d: distPoly(x, z, b.p) })).filter(({ b, d }) => d < 60 && b.u !== 'a' && b.u !== 'e' && aire(b.p) > m2 && b.h >= et * 2.8 + 2);
   const ok = !flou && (maison || et !== null) && c[0] && c[0].d <= 6 && (!c[1] || c[0].d === 0 && c[1].d > 0 || c[1].d - c[0].d > 2.5), agences = {}; for (const q of a.publishers || []) agences[q.agencyName || (q.publisherType === 'INDIVIDUAL' ? 'Particulier' : 'Annonceur')] = 1;
@@ -91,6 +102,6 @@ const biens = bruts.map(a => {
 });
 // deux fiches au même endroit, même surface et même étage : sans doute le même bien
 for (const a of biens) if (a.etage !== null && a.sur !== 'defaut') a.jumeau = biens.find(b => b !== a && b.deal === a.deal && b.m2 === a.m2 && b.etage === a.etage && b.x === a.x && b.z === a.z)?.id ?? null;
-writeFileSync('donnees/biens.json', JSON.stringify(biens.map(({ hauts, ...b }) => b)));
+writeFileSync(principal ? 'donnees/biens.json' : `donnees/biens-${ZONE}.json`, JSON.stringify(biens.map(({ hauts, ...b }) => b)));
 console.log(biens.length + ' biens, ' + biens.filter(b => b.bat !== null).length + ' rattachés à un bâtiment');
 for (const b of biens) console.log([b.deal.slice(0, 3), b.type.slice(0, 3), b.prix, b.m2 + 'm2', (b.pieces ?? '?') + 'p', 'ét ' + b.etage, 'DPE ' + b.dpe, `(${b.x},${b.z})`, b.sur, JSON.stringify(b.hauts), b.bat === null ? '' : 'bat ' + JSON.stringify({ ...geo.batiments[b.bat], p: undefined, o: undefined }), 'd ' + b.dist, b.autres + ' cand', b.photos.length + ' ph', b.agences.join('/'), b.annonces.length + ' ann', b.annonces.filter(a => a.url).length + ' url', b.titre.slice(0, 50)].join(' | '));
