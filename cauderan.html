@@ -39,6 +39,10 @@
   <div id="reperes" class="tags" aria-hidden="true"></div>
   <div id="prix" class="tags"></div>
   <div class="situation"></div>
+  <form id="recherche" role="search">
+    <div class="champ"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/></svg><input id="ou" type="text" role="combobox" aria-label="Chercher une rue ou un lieu sur la carte" aria-autocomplete="list" aria-expanded="false" aria-controls="ou-liste" placeholder="Rue ou lieu" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="80"><button id="ou-vide" type="button" aria-label="Effacer la recherche" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="trouve" hidden><ul id="ou-liste" role="listbox" aria-label="Rues et lieux"></ul><p id="ou-note" role="status"></p></div>
+  </form>
   <p id="charge">La carte se prépare</p>
   <div class="veil"></div>
   <p id="sans3d" hidden>La carte 3D ne peut pas s’afficher sur cet appareil. La liste des biens reste utilisable.</p>
