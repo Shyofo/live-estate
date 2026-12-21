@@ -127,15 +127,19 @@ $('#cote').addEventListener('click', () => fondu(() => { const k = st.town.homes
 addEventListener('keydown', e => { if (e.key !== 'Escape' || !chosen) return; st?.inside ? dehors() : retour(); });
 
 /* --- prix sur la carte --- */
+const PICTO = { // maison ou appartement, lisible d’un coup d’œil
+  maison: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5"/></svg>',
+  immeuble: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V3.5h12V21M3 21h18M9.5 8h1.5M13 8h1.5M9.5 12h1.5M13 12h1.5M9.5 16h1.5M13 16h1.5"/></svg>'
+};
 function etiquettes() {
   tags.innerHTML = ''; tagEls = {};
-  for (const l of surCarte()) { const b = document.createElement('button'); b.type = 'button'; b.className = l.deal + (l.bat === null ? ' approx' : ''); b.textContent = euro(l.prix); b.setAttribute('aria-label', `${l.nom}, ${prix(l)}, ${court(l)}`); b.tabIndex = -1; b.addEventListener('click', () => choisir(l.id)); tags.append(b); tagEls[l.id] = b; } st.request();
+  for (const l of surCarte()) { const b = document.createElement('button'); b.type = 'button'; b.className = l.deal + (l.bat === null ? ' approx' : ''); b.innerHTML = (l.type === 'Maison' ? PICTO.maison : PICTO.immeuble) + esc(euro(l.prix)); b.setAttribute('aria-label', `${l.nom}, ${prix(l)}, ${court(l)}`); b.tabIndex = -1; b.addEventListener('click', () => choisir(l.id)); tags.append(b); tagEls[l.id] = b; } st.request();
 }
 function placer() {
   if (st.inside) return; const boxes = coins(), points = [], pts = surCarte().map(l => ({ l, p: st.project(st.town.homes[l.id].top) })).sort((a, b) => (b.l.id === chosen) - (a.l.id === chosen) || a.p.z - b.p.z);
   if (!chosen) for (const o of reserver()) { const p = st.project(o.pts[o.i]); if (o.k === 'cible') p.y += o.dec[0][1]; boxes.push(Object.assign([p.x - o.w / 2 - 3, p.y - o.h / 2 - 2, p.x + o.w / 2 + 3, p.y + o.h / 2 + 2], { pour: o })); }
   for (const { l, p } of pts) {
-    const b = tagEls[l.id]; if (!b) continue; const w = euro(l.prix).length * 9 + 22; b.hidden = p.z > 1 || p.x < 10 || p.x > st.w - 10 || p.y < 10 || p.y > st.h;
+    const b = tagEls[l.id]; if (!b) continue; const w = euro(l.prix).length * 9 + 38; b.hidden = p.z > 1 || p.x < 10 || p.x > st.w - 10 || p.y < 10 || p.y > st.h;
     const r = [p.x - w / 2 - 3, p.y - 50, p.x + w / 2 + 3, p.y - 8], hit = r[0] < 0 || r[2] > st.w || r[1] < 0 || boxes.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]) || (chosen && st.town.homes[chosen] && l.id !== chosen);
     if (hit && boxes.some(q => q.pour && p.x > q[0] - 11 && p.x < q[2] + 11 && p.y > q[1] - 11 && p.y < q[3] + 11)) b.hidden = true; // un point ne recouvre pas un grand nom, il revient en approchant
     b.classList.toggle('dot', !!hit); if (!hit) boxes.push(r); else if (!b.hidden) points.push([p.x - 11, p.y - 11, p.x + 11, p.y + 11]); b.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,${hit ? '-50%' : 'calc(-100% - 14px)'})`;
