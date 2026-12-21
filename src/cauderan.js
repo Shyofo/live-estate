@@ -237,7 +237,8 @@ function pan(dx, dy) { const s = cam.dist * 2 * Math.tan(cam.fov * R / 2) / st.h
 function turn(dx, dy) { if (st.inside) { look = clamp(look - dx * .0025, -.75, .75); st.stop(); st.set(st.window(chosen, { turn: look, oy: -.04 })); return; } cam.az -= dx * .006; cam.pol = clamp(cam.pol - dy * .005, .12, 1.42); apply(); }
 function gestes() {
   const ps = new Map(); let moved = 0, gap = 0, mid;
-  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  // le clic droit sert à pivoter : pas de menu sur la carte ni sur ses étiquettes (sauf dans un champ de saisie)
+  map.addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea')) e.preventDefault(); });
   canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); ps.set(e.pointerId, [e.clientX, e.clientY]); if (ps.size === 1) moved = 0; gap = 0; canvas.classList.add('drag'); });
   canvas.addEventListener('pointermove', e => {
     const o = ps.get(e.pointerId); if (!o) return; const dx = e.clientX - o[0], dy = e.clientY - o[1]; moved += Math.abs(dx) + Math.abs(dy); ps.set(e.pointerId, [e.clientX, e.clientY]);
