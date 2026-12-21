@@ -242,7 +242,8 @@ function gestes() {
   canvas.addEventListener('pointermove', e => {
     const o = ps.get(e.pointerId); if (!o) return; const dx = e.clientX - o[0], dy = e.clientY - o[1]; moved += Math.abs(dx) + Math.abs(dy); ps.set(e.pointerId, [e.clientX, e.clientY]);
     if (ps.size === 2) { const [a, b] = [...ps.values()], g = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (gap && !st.inside) { zoom(gap / g); pan(m[0] - mid[0], m[1] - mid[1]); apply(); } gap = g; mid = m; }
-    else if ((e.buttons === 2 || e.shiftKey) && !st.inside) { pan(dx, dy); apply(); } else if (moved > 4) turn(dx, dy);
+    // souris : clic gauche déplace, clic droit (ou Maj) fait pivoter ; au doigt, un doigt fait pivoter
+    else if (moved > 4) { const deplacer = e.pointerType === 'mouse' ? e.buttons === 1 && !e.shiftKey : e.shiftKey; if (deplacer && !st.inside) { pan(dx, dy); apply(); } else turn(dx, dy); }
   });
   const up = e => { if (!ps.delete(e.pointerId)) return; gap = 0; if (!ps.size) canvas.classList.remove('drag'); if (e.type === 'pointerup' && moved < 6 && !st.inside) { const r = canvas.getBoundingClientRect(), id = st.hit(e.clientX - r.left, e.clientY - r.top); if (id) choisir(id); } };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
