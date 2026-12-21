@@ -112,7 +112,7 @@ function remplir(l) {
   for (const i of fiche.querySelectorAll('.photos img')) i.addEventListener('error', () => i.remove());
 }
 function fermer() { if (st?.inside) dehors(true); chosen = null; fiche.hidden = true; liste.hidden = false; if (retenu) { retenu = false; actualiser(recu); } majBascule(); }
-function retour() { const id = chosen; fermer(); lister(true); etat(); feuille(depuis === 'haut' ? 'haut' : 'bas'); const b = $(`#biens [data-id="${id}"]`) || form.projet[0]; b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); }
+function retour() { const id = chosen; fermer(); lister(); etat(); feuille(depuis === 'haut' ? 'haut' : 'bas'); if (st && cam) { cam = cible ? accueil() : { ...cam, dist: clamp(cam.dist * 3.4, 650, 1000), pol: Math.max(cam.pol, 46 * R), ox: 0, oy: -.03 }; apply(calm.matches ? 0 : 900); } /* on revient à l’endroit cherché, sinon on recule juste assez pour revoir le quartier autour du bien */ const b = $(`#biens [data-id="${id}"]`) || form.projet[0]; b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); }
 function fondu(swap, then) { if (calm.matches) { swap(); then?.(); return; } veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, fill: 'forwards' }).onfinish = () => { swap(); veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, fill: 'forwards' }); then?.(); }; }
 function dedans() {
   const id = chosen, k = st.town.homes[id]; look = 0; feuille('bas', false); bascule.hidden = true; st.stop(); st.to({ pos: k.front.clone().addScaledVector(k.n, 9), look: k.front.clone(), fov: 34, ox: 0, oy: 0 }, 900);
