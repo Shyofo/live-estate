@@ -48,7 +48,7 @@ const BUDGET = { location: [700, 900, 1200, 1500], vente: [200000, 300000, 45000
 function budgets(keep) { const d = form.projet.value; form.max.disabled = !d; form.max.innerHTML = `<option value="">${d ? 'Sans limite' : 'Choisir un projet'}</option>` + (BUDGET[d] || []).map(n => `<option value="${n}">${euro(n)}</option>`).join(''); form.max.value = (BUDGET[d] || []).includes(+keep) ? keep : ''; }
 function lister(move) {
   const f = form; shown = BIENS.filter(l => (!f.zone.value || l.commune === f.zone.value) && (!f.projet.value || l.deal === f.projet.value) && (!f.type.value || l.type === f.type.value) && (+f.pieces.value === 1 || (l.pieces || 0) >= +f.pieces.value) && (!f.max.value || l.prix <= +f.max.value));
-  $('#compte').textContent = SUR_LE_WEB && !recu ? 'Chargement des annonces' : shown.length ? shown.length + (shown.length > 1 ? ' biens' : ' bien') : 'Aucun bien avec ces filtres'; $('#raz').hidden = shown.length === BIENS.length;
+  $('#compte').textContent = SUR_LE_WEB && !recu ? 'Chargement des annonces' : shown.length ? shown.length + (shown.length > 1 ? ' biens' : ' bien') : 'Aucun bien avec ces filtres'; $('#raz').hidden = shown.length === BIENS.length; majMobile();
   afficher();
   adresse(); if (!st) return; montrer(); if (move) { cam = accueil(); apply(900); }
 }
@@ -75,10 +75,10 @@ for (const [n, on] of [['pointerover', true], ['pointerout', false], ['focusin',
 const place = ({ lat, lon }) => [(lon - SECT.lon) * 111320 * Math.cos(SECT.lat * R), (SECT.lat - lat) * 111132];
 const HOME = () => {
   const n = st.w < 700, z = ZONES[form.zone.value], v = { az: -26 * R, pol: 50 * R, fov: n ? 38 : 34, ox: 0, oy: -.03 }; if (z) { const [x, y] = place(z); return { ...v, dist: n ? 940 : 960, target: new Vector3(x + (n ? -50 : -30), 0, y + (n ? 150 : 90)) }; }
-  return { ...v, dist: Math.min(3600, st.fit({ az: v.az, pol: v.pol, fov: v.fov, rect: [0, 0, 1, 1] }).dist * (n ? .72 : .82)), target: new Vector3(0, 0, n ? 120 : 60) };
+  const vis = mobile.matches ? visible() : [0, 1]; return { ...v, dist: Math.min(3600, st.fit({ az: v.az, pol: v.pol, fov: v.fov, rect: [0, 0, 1, vis[1] - vis[0]] }).dist * (mobile.matches ? 1 : n ? .72 : .82)), target: new Vector3(mobile.matches ? 60 : 0, 0, n ? 120 : 60) };
 };
 const accueil = () => cible ? vueCible() : HOME(); // tant qu'une recherche est active, on revient à l'endroit cherché
-const apply = ms => { const v = st.orbit(cam); ms ? st.to(v, ms) : (st.stop(), st.set(v)); };
+const apply = ms => { const v = st.orbit({ ...cam, oy: (cam.oy || 0) + decal() }); ms ? st.to(v, ms) : (st.stop(), st.set(v)); };
 const viser = id => { const k = st.town.homes[id]; return k.approx ? { az: -26 * R, pol: 42 * R, dist: 230, target: new Vector3(k.b.m.elements[12], 4, k.b.m.elements[14]), fov: 34, ox: 0, oy: -.02 } : { ...st.clearOrbit(id, 115), oy: -.04 }; };
 
 /* --- fiche --- */
@@ -90,7 +90,7 @@ function ensoleiller() { // mesuré sur les vrais volumes voisins
 function choisir(id, focus = true) {
   const l = byId(id); if (!l) return; if (st?.inside) dehors(true); chosen = id; liste.hidden = true; fiche.hidden = false; remplir(l);
   $('.panel').scrollTop = 0; if (focus) fiche.focus({ preventScroll: true }); adresse(); etat(); const k = st?.town.homes[id];
-  if (st) { if (!shown.includes(l)) shown = [...shown, l]; montrer(); if (k) { k.use?.(0); cam = viser(id); ensoleiller(); } else cam = accueil(); apply(1200); }
+  if (st) { if (!shown.includes(l)) shown = [...shown, l]; montrer(); if (k) { k.use?.(0); cam = viser(id); ensoleiller(); } else cam = accueil(); feuille('mi', false); apply(1200); } else feuille('mi', false);
 }
 function remplir(l) {
   const id = l.id; fiche.className = l.deal;
@@ -115,7 +115,7 @@ function fermer() { if (st?.inside) dehors(true); chosen = null; fiche.hidden = 
 function retour() { const id = chosen; fermer(); lister(true); etat(); const b = $(`#biens [data-id="${id}"]`) || form.projet[0]; b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); }
 function fondu(swap, then) { if (calm.matches) { swap(); then?.(); return; } veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, fill: 'forwards' }).onfinish = () => { swap(); veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, fill: 'forwards' }); then?.(); }; }
 function dedans() {
-  const id = chosen, k = st.town.homes[id]; look = 0; st.stop(); st.to({ pos: k.front.clone().addScaledVector(k.n, 9), look: k.front.clone(), fov: 34, ox: 0, oy: 0 }, 900);
+  const id = chosen, k = st.town.homes[id]; look = 0; feuille('bas', false); st.stop(); st.to({ pos: k.front.clone().addScaledVector(k.n, 9), look: k.front.clone(), fov: 34, ox: 0, oy: 0 }, 900);
   setTimeout(() => fondu(() => { if (chosen !== id) return; st.stop(); st.enter(id); st.set(st.window(id, { back: 1.6, oy: -.04 })); document.body.classList.add('indoors'); $('#sortir').hidden = false; $('#cote').hidden = k.sides < 2; $('#entrer').textContent = 'Revenir dehors'; }, () => chosen === id && st.inside && st.to(st.window(id, { oy: -.04 }), 900)), calm.matches ? 0 : 620);
 }
 function dehors(now) {
@@ -162,7 +162,7 @@ function diriger(o) {
   o.pts = L < 40 ? [] : [1, .9, .8, .7, .6, .5, .42, .35].map(f => new Vector3(c.x + u * L * f, 6, c.z + w * L * f)); o.vers = new Vector3(u, 0, w).multiplyScalar(Math.max(12, cam.dist * .04)); if (o.el.lastChild.data !== t) o.el.lastChild.data = t;
 }
 let coinsVus = null, bas = 0; // mesurés une fois par taille d'écran, pas à chaque image
-function coins() { if (coinsVus) return [...coinsVus]; bas = $('.hourbar').offsetTop; const p = $('.map .situation'), c = $('.controls'); return [...coinsVus = [p.offsetWidth ? [0, 0, p.offsetLeft + p.offsetWidth + 6, p.offsetTop + p.offsetHeight + 6] : [0, 0, st.w, 64], [c.offsetLeft - 8, 0, st.w, c.offsetTop + c.offsetHeight + 6]]]; }
+function coins() { if (coinsVus) return [...coinsVus]; const hb = $('.hourbar'); bas = hb.offsetParent ? hb.offsetTop : mobile.matches ? Math.min(st.h, visible()[1] * innerHeight) - 8 : st.h; /* au téléphone, la carte visible s'arrête au panneau */ const p = $('.map .situation'), c = $('.controls'); return [...coinsVus = [p.offsetWidth ? [0, 0, p.offsetLeft + p.offsetWidth + 6, p.offsetTop + p.offsetHeight + 6] : [0, 0, st.w, 64], [c.offsetLeft - 8, 0, st.w, c.offsetTop + c.offsetHeight + 6]]]; }
 const rang = o => o.k === 'secteur' || o.k === 'cible' || o.dec && cam.dist <= o.max && cam.dist > 400 ? 0 : o.k === 'rue' ? 1 : o.dir ? 3 : 2;
 // noms qui passent avant les prix : les communes vues de loin, sinon un lieu et deux rues proches sur petit écran
 function reserver() {
@@ -213,7 +213,7 @@ function proposer() {
   avis.textContent = !trouves.length ? 'Aucune rue ni lieu de ce nom sur la carte. Elle couvre l’est de Caudéran et le sud du Bouscat.' : r.numero ? 'La recherche va jusqu’à la rue, sans le numéro.' : ''; avis.hidden = !avis.textContent;
 }
 function aller(o) {
-  if (!o) return; if (chosen) fermer(); oublier();
+  if (!o) return; if (chosen) fermer(); oublier(); feuille('bas', false);
   if (o.k === 'commune') { form.zone.value = o.id; lister(true); etat(); ou.blur(); return; }
   if (form.zone.value && !o.zones.includes(ZONES[form.zone.value].nom)) form.zone.value = ''; // sinon les offres autour resteraient cachées
   cible = o; ou.value = o.n; $('#ou-vide').hidden = false; if (o.k === 'rue') surligner(o.segs);
@@ -236,7 +236,7 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), zoom = f => { cam.dist =
 function pan(dx, dy) { const s = cam.dist * 2 * Math.tan(cam.fov * R / 2) / st.h, c = Math.cos(cam.az), n = Math.sin(cam.az); cam.target.x = clamp(cam.target.x - dx * s * c - dy * s * n * 1.3, -geo.dx, geo.dx); cam.target.z = clamp(cam.target.z + dx * s * n - dy * s * c * 1.3, -geo.dz, geo.dz); }
 function turn(dx, dy) { if (st.inside) { look = clamp(look - dx * .0025, -.75, .75); st.stop(); st.set(st.window(chosen, { turn: look, oy: -.04 })); return; } cam.az -= dx * .006; cam.pol = clamp(cam.pol - dy * .005, .12, 1.42); apply(); }
 function gestes() {
-  const ps = new Map(); let moved = 0, gap = 0, mid, depart = null;
+  const ps = new Map(); let moved = 0, gap = 0, mid, angle = 0, depart = null;
   // le clic droit sert à pivoter : pas de menu sur la carte ni sur ses étiquettes (sauf dans un champ de saisie)
   map.addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea')) e.preventDefault(); });
   const debut = e => { canvas.setPointerCapture(e.pointerId); ps.set(e.pointerId, [e.clientX, e.clientY]); if (ps.size === 1) moved = 0; gap = 0; canvas.classList.add('drag'); };
@@ -245,14 +245,14 @@ function gestes() {
   for (const calque of [tags, $('#reperes')]) { calque.addEventListener('pointerdown', e => { if (e.button > 2) return; e.preventDefault(); depart = e.target.closest('button'); debut(e); }); calque.addEventListener('wheel', e => { e.preventDefault(); canvas.dispatchEvent(new WheelEvent('wheel', e)); }, { passive: false }); }
   canvas.addEventListener('pointermove', e => {
     const o = ps.get(e.pointerId); if (!o) return; const dx = e.clientX - o[0], dy = e.clientY - o[1]; moved += Math.abs(dx) + Math.abs(dy); ps.set(e.pointerId, [e.clientX, e.clientY]);
-    if (ps.size === 2) { const [a, b] = [...ps.values()], g = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (gap && !st.inside) { zoom(gap / g); pan(m[0] - mid[0], m[1] - mid[1]); apply(); } gap = g; mid = m; }
-    // souris : clic gauche déplace, clic droit (ou Maj) fait pivoter ; au doigt, un doigt fait pivoter
-    else if (moved > 4) { const deplacer = e.pointerType === 'mouse' ? e.buttons === 1 && !e.shiftKey : e.shiftKey; if (deplacer && !st.inside) { pan(dx, dy); apply(); } else turn(dx, dy); }
+    if (ps.size === 2) { const [a, b] = [...ps.values()], g = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; const ang = Math.atan2(b[1] - a[1], b[0] - a[0]); if (gap && !st.inside) { zoom(gap / g); let da = ang - angle; da -= Math.round(da / (2 * Math.PI)) * 2 * Math.PI; cam.az += da; cam.pol = clamp(cam.pol - (m[1] - mid[1]) * .004, .12, 1.42); apply(); } gap = g; mid = m; angle = ang; }
+    // souris : clic gauche déplace, clic droit (ou Maj) fait pivoter ; au doigt, un doigt déplace (pivote depuis la fenêtre)
+    else if (moved > 4) { const deplacer = e.pointerType === 'mouse' ? e.buttons === 1 && !e.shiftKey : !e.shiftKey; if (deplacer && !st.inside) { pan(dx, dy); apply(); } else turn(dx, dy); }
   });
   const up = e => { if (!ps.delete(e.pointerId)) return; gap = 0; if (!ps.size) canvas.classList.remove('drag'); if (e.type === 'pointerup' && moved < 6 && e.button === 0 && depart) { const b = depart; depart = null; b.click(); return; } depart = null; if (e.type === 'pointerup' && moved < 6 && !st.inside) { const r = canvas.getBoundingClientRect(), id = st.hit(e.clientX - r.left, e.clientY - r.top); if (id) choisir(id); } };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
   canvas.addEventListener('wheel', e => { e.preventDefault(); if (st.inside) return; zoom(Math.exp(clamp(e.deltaY, -120, 120) * .0012)); apply(); }, { passive: false });
-  const act = { in: () => zoom(.7), out: () => zoom(1.4), left: () => { cam.az -= Math.PI / 4; }, right: () => { cam.az += Math.PI / 4; } };
+  const act = { soleil: () => { const b = $('[data-do=soleil]'), o = map.classList.toggle('soleil'); b.setAttribute('aria-pressed', o); coinsVus = null; }, in: () => zoom(.7), out: () => zoom(1.4), left: () => { cam.az -= Math.PI / 4; }, right: () => { cam.az += Math.PI / 4; } };
   document.querySelectorAll('[data-do]').forEach(b => b.addEventListener('click', () => { act[b.dataset.do](); apply(350); }));
   canvas.addEventListener('keydown', e => { const z = f => { if (!st.inside) { zoom(f); apply(); } }, k = { ArrowLeft: () => turn(22, 0), ArrowRight: () => turn(-22, 0), ArrowUp: () => turn(0, 16), ArrowDown: () => turn(0, -16), '+': () => z(.88), '=': () => z(.88), '-': () => z(1.14) }[e.key]; if (k) { e.preventDefault(); k(); } });
 }
@@ -297,6 +297,42 @@ function direct() {
   const flux = new EventSource('/api/flux'); flux.onmessage = e => { dernier = JSON.parse(e.data); montre(true); attendues(); if (dernier.version !== version) charger(); }; flux.onerror = () => montre(false);
 }
 
+/* --- téléphone : panneau qui glisse du bas (bas, mi, haut), filtres dans un écran à part --- */
+const mobile = matchMedia('(max-width: 760px)'), panneau = $('.panel'), poignee = $('#poignee'), dialogue = $('#filtres-dialogue'), ancre = document.createComment('filtres');
+form.before(ancre); let feuilleEtat = 'bas';
+const positions = () => { const h = innerHeight, peek = poignee.offsetHeight + (liste.hidden ? 64 : $('.count').offsetHeight + $('#direct').offsetHeight + 16); return { haut: 70, mi: Math.round(h * .5), bas: Math.max(h * .5, h - peek) }; };
+// la partie visible de la carte est au-dessus du panneau : le centre de la vue y remonte
+function visible() { const p = positions(); return [64 / innerHeight, (feuilleEtat === 'haut' ? p.mi : p[feuilleEtat]) / innerHeight]; } // bande de carte visible, en parts de l'écran, entre la barre du haut et le panneau
+function decal() { if (!mobile.matches || !st) return 0; const [h, b] = visible(); return (h + b) / 2 - .5; }
+function feuille(e, recadrer = true) {
+  if (!mobile.matches) return; coinsVus = null; const avant = feuilleEtat; feuilleEtat = e; const p = positions(); panneau.classList.toggle('haut', e === 'haut'); panneau.style.top = p[e] + 'px'; if (e !== 'haut') panneau.scrollTop = 0;
+  poignee.setAttribute('aria-expanded', e === 'haut'); poignee.setAttribute('aria-label', e === 'haut' ? 'Réduire la liste' : 'Agrandir la liste'); map.style.setProperty('--sous-carte', innerHeight - (e === 'haut' ? p.mi : p[e]) + 'px');
+  if (st && recadrer && avant !== e && (avant === 'haut') + (e === 'haut') < 2) apply(calm.matches ? 0 : 320);
+}
+function placerFiltres() { if (mobile.matches) $('#filtres-dialogue .corps').append(form); else { if (dialogue.open) dialogue.close(); ancre.after(form); panneau.classList.remove('haut', 'glisse'); panneau.style.top = ''; map.style.removeProperty('--sous-carte'); } }
+function majMobile() {
+  const n = [form.projet.value, form.zone.value, form.type.value, form.pieces.value !== '1', form.max.value].filter(Boolean).length; $('#nb-filtres').textContent = n || '';
+  $('#ouvrir-filtres').setAttribute('aria-label', n ? `Filtres, ${n} actif${n > 1 ? 's' : ''}` : 'Filtres'); $('#filtres-voir').textContent = shown.length ? `Voir ${shown.length > 1 ? 'les ' + shown.length + ' biens' : 'le bien'}` : 'Aucun bien'; $('#filtres-raz').hidden = !n;
+}
+$('#ouvrir-filtres').addEventListener('click', () => dialogue.showModal());
+$('#filtres-voir').addEventListener('click', () => { dialogue.close(); if (chosen) fermer(); feuille('bas'); });
+$('#filtres-dialogue .fermer').addEventListener('click', () => dialogue.close());
+$('#filtres-raz').addEventListener('click', () => { form.reset(); budgets(); lister(true); });
+dialogue.addEventListener('click', e => { if (e.target === dialogue) dialogue.close(); });
+// glisser le panneau : partout tant qu'il n'est pas tout en haut, puis par la poignée et le compteur
+{ let y0 = null, t0 = 0, dy = 0, glisse = false, bloque = false;
+  panneau.addEventListener('pointerdown', e => { if (!mobile.matches || e.button) return; const prise = e.target.closest('#poignee, .count') && !e.target.closest('#ouvrir-filtres'); if (feuilleEtat === 'haut' && !prise) return; if (e.target.closest('.photos, select, input')) return; y0 = e.clientY; t0 = panneau.offsetTop; dy = 0; glisse = false; });
+  panneau.addEventListener('pointermove', e => { if (y0 === null) return; dy = e.clientY - y0; if (!glisse && Math.abs(dy) > 8) { glisse = true; panneau.classList.add('glisse'); panneau.setPointerCapture(e.pointerId); } if (glisse) { const p = positions(); panneau.style.top = clamp(t0 + dy, p.haut, p.bas) + 'px'; } });
+  const lacher = () => { if (y0 === null) return; y0 = null; panneau.classList.remove('glisse'); if (!glisse) return; bloque = true; setTimeout(() => { bloque = false; }, 0); const ordre = ['haut', 'mi', 'bas'], i = ordre.indexOf(feuilleEtat), p = positions(), ici = panneau.offsetTop;
+    const vise = Math.abs(dy) > 40 ? ordre[clamp(i + Math.sign(dy) * Math.max(1, Math.round(Math.abs(dy) / (p.bas - p.mi + 1))), 0, 2)] : ordre.reduce((a, b) => Math.abs(p[b] - ici) < Math.abs(p[a] - ici) ? b : a); feuille(vise); };
+  panneau.addEventListener('pointerup', lacher); panneau.addEventListener('pointercancel', lacher);
+  panneau.addEventListener('click', e => { if (bloque) { e.preventDefault(); e.stopPropagation(); } }, true);
+}
+poignee.addEventListener('click', () => feuille(feuilleEtat === 'bas' ? 'mi' : feuilleEtat === 'mi' ? 'haut' : 'mi'));
+mobile.addEventListener('change', () => { placerFiltres(); if (mobile.matches) feuille(chosen ? 'mi' : 'bas', false); });
+addEventListener('resize', () => { if (mobile.matches) feuille(feuilleEtat, false); });
+placerFiltres(); feuille('bas', false);
+
 /* --- départ --- */
 if (url.get('projet')) form.projet.value = url.get('projet'); for (const k of ['zone', 'type', 'pieces']) if (url.get(k)) { form[k].value = url.get(k); if (form[k].selectedIndex < 0) form[k].selectedIndex = 0; }
 budgets(url.get('max')); const ask = url.get('bien'); lister(); etat(); situer(44.855, 14.07); if (SUR_LE_WEB) direct();
@@ -304,5 +340,5 @@ document.fonts.load('600 20px Figtree').catch(() => {}).then(() => requestAnimat
   try { st = createStage(canvas, { ville: () => buildQuartier(geo, BIENS, { leger: innerWidth < 760 }), shadow: innerWidth < 760 ? 2048 : 4096, onSky: (a, b) => { map.style.setProperty('--sky', a); map.style.setProperty('--sky-low', b); } }); }
   catch (e) { console.error(e); map.classList.add('indoors'); $('.controls').hidden = true; $('.hourbar').hidden = true; $('#sans3d').hidden = false; if (ask) choisir(ask); if (!SUR_LE_WEB) direct(); return; }
   st.after.push(placer); st.setHour(+hour.value); st.size(map.clientWidth, map.clientHeight); cam = HOME(); poserReperes(); st.set(st.orbit(cam)); gestes(); lister(); if (ask) choisir(ask, false); document.documentElement.classList.add('has-3d'); if (!SUR_LE_WEB) direct();
-  new ResizeObserver(() => { coinsVus = null; const w = map.clientWidth, h = map.clientHeight; if (w === st.w && h === st.h) return; st.size(w, h); if (!chosen) { cam = accueil(); apply(); } st.draw(); }).observe(map);
+  new ResizeObserver(() => { coinsVus = null; const w = map.clientWidth, h = map.clientHeight; if (w === st.w && h === st.h) return; const large = w !== st.w; st.size(w, h); if (!chosen && large) { cam = accueil(); apply(); } else if (cam) apply(); st.draw(); }).observe(map);
 })));
