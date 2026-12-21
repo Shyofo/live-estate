@@ -128,8 +128,8 @@ addEventListener('keydown', e => { if (e.key !== 'Escape' || !chosen) return; st
 
 /* --- prix sur la carte --- */
 const PICTO = { // maison ou appartement, lisible d’un coup d’œil
-  maison: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5"/></svg>',
-  immeuble: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V3.5h12V21M3 21h18M9.5 8h1.5M13 8h1.5M9.5 12h1.5M13 12h1.5M9.5 16h1.5M13 16h1.5"/></svg>'
+  maison: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 1.5 12H5v9h5v-5.5h4V21h5v-9h3.5L12 3ZM15.5 4H18.5v5.2L15.5 6.6Z"/></svg>',
+  immeuble: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M5 1.5h14V22.5H5ZM7.8 4.5h3v2.6h-3ZM13.2 4.5h3v2.6h-3ZM7.8 9.2h3v2.6h-3ZM13.2 9.2h3v2.6h-3ZM7.8 13.9h3v2.6h-3ZM13.2 13.9h3v2.6h-3ZM10.5 18.6h3v3.9h-3Z"/></svg>'
 };
 function etiquettes() {
   tags.innerHTML = ''; tagEls = {};
