@@ -129,7 +129,7 @@ addEventListener('keydown', e => { if (e.key !== 'Escape' || !chosen) return; st
 /* --- prix sur la carte --- */
 function etiquettes() {
   tags.innerHTML = ''; tagEls = {};
-  for (const l of surCarte()) { const b = document.createElement('button'); b.type = 'button'; b.className = l.deal + (l.bat === null ? ' approx' : ''); b.textContent = euro(l.prix) + (l.deal === 'location' ? '/mois' : ''); /* un loyer se lit comme un loyer, même sans connaître les couleurs */ b.setAttribute('aria-label', `${l.nom}, ${prix(l)}, ${court(l)}`); b.tabIndex = -1; b.addEventListener('click', () => choisir(l.id)); tags.append(b); tagEls[l.id] = b; } st.request();
+  for (const l of surCarte()) { const b = document.createElement('button'); b.type = 'button'; b.className = l.deal + (l.bat === null ? ' approx' : ''); b.textContent = euro(l.prix); b.setAttribute('aria-label', `${l.nom}, ${prix(l)}, ${court(l)}`); b.tabIndex = -1; b.addEventListener('click', () => choisir(l.id)); tags.append(b); tagEls[l.id] = b; } st.request();
 }
 function placer() {
   if (st.inside) return; const boxes = coins(), points = [], pts = surCarte().map(l => ({ l, p: st.project(st.town.homes[l.id].top) })).sort((a, b) => (b.l.id === chosen) - (a.l.id === chosen) || a.p.z - b.p.z);
