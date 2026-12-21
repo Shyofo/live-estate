@@ -88,14 +88,14 @@ function ensoleiller() { // mesuré sur les vrais volumes voisins
   const k = chosen && st?.town.homes[chosen]; soleil = k?.vue ? st.sunHours(chosen) : []; const d = $('#soleil'); if (d) d.textContent = soleil.length ? `${heures(soleil.length / 4)} sur cette façade le 21 juin${plages(soleil) ? ', ' + plages(soleil) : ''}` : 'Pas de soleil direct sur cette façade le 21 juin'; etat();
 }
 function choisir(id, focus = true) {
-  const l = byId(id); if (!l) return; if (st?.inside) dehors(true); chosen = id; liste.hidden = true; fiche.hidden = false; remplir(l);
+  const l = byId(id); if (!l) return; if (st?.inside) dehors(true); if (!chosen) depuis = feuilleEtat; chosen = id; liste.hidden = true; fiche.hidden = false; remplir(l);
   $('.panel').scrollTop = 0; if (focus) fiche.focus({ preventScroll: true }); adresse(); etat(); const k = st?.town.homes[id];
   if (st) { if (!shown.includes(l)) shown = [...shown, l]; montrer(); if (k) { k.use?.(0); cam = viser(id); ensoleiller(); } else cam = accueil(); feuille('mi', false); apply(1200); } else feuille('mi', false);
 }
 function remplir(l) {
   const id = l.id; fiche.className = l.deal;
   const k = st?.town.homes[id], j = l.jumeau && byId(l.jumeau), sites = l.annonces.filter(a => a.url), noms = [...new Set(l.agences)].filter(n => !/^(Annonceur|Proposé par)/.test(n));
-  fiche.innerHTML = `<button class="back" type="button">Retour aux résultats</button>${l.photos.length ? `<div class="photos" tabindex="0" role="group" aria-label="Photos de l’annonce">${l.photos.map((p, i) => `<img src="${esc(p)}" alt="Photo ${i + 1} de l’annonce" width="640" height="480" loading="${i ? 'lazy' : 'eager'}">`).join('')}</div>` : ''}
+  fiche.innerHTML = `<button class="back" type="button">${mobile.matches && depuis !== 'haut' ? 'Fermer la fiche' : 'Retour aux résultats'}</button>${l.photos.length ? `<div class="photos" tabindex="0" role="group" aria-label="Photos de l’annonce">${l.photos.map((p, i) => `<img src="${esc(p)}" alt="Photo ${i + 1} de l’annonce" width="640" height="480" loading="${i ? 'lazy' : 'eager'}">`).join('')}</div>` : ''}
   <h1 id="fiche-nom" class="ts-title">${esc(l.nom)}${l.type === 'Chambre' && l.m2 > 25 ? '' : ', ' + m2(l.m2)}</h1><div><p class="price">${prix(l)}</p><p>${l.deal === 'vente' ? euro(l.prix / l.m2) + ' le m²' : l.charges === true ? 'Charges comprises' : l.charges === false ? 'Hors charges' : 'Charges non précisées'}</p></div>
   ${k?.vue ? '<button id="entrer" class="ts-button" type="button">Voir depuis la fenêtre</button>' : ''}
   ${l.parti ? '<div class="alerte parti"><strong>Cette annonce n’est plus en ligne</strong>Elle quittera la liste quand tu fermeras cette fiche.</div>' : ''}
@@ -111,15 +111,15 @@ function remplir(l) {
   fiche.querySelector('.back').addEventListener('click', retour); $('#entrer')?.addEventListener('click', () => st.inside ? dehors() : dedans()); $('#jumeau')?.addEventListener('click', () => choisir(j.id));
   for (const i of fiche.querySelectorAll('.photos img')) i.addEventListener('error', () => i.remove());
 }
-function fermer() { if (st?.inside) dehors(true); chosen = null; fiche.hidden = true; liste.hidden = false; if (retenu) { retenu = false; actualiser(recu); } }
-function retour() { const id = chosen; fermer(); lister(true); etat(); const b = $(`#biens [data-id="${id}"]`) || form.projet[0]; b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); }
+function fermer() { if (st?.inside) dehors(true); chosen = null; fiche.hidden = true; liste.hidden = false; if (retenu) { retenu = false; actualiser(recu); } majBascule(); }
+function retour() { const id = chosen; fermer(); lister(true); etat(); feuille(depuis === 'haut' ? 'haut' : 'bas'); const b = $(`#biens [data-id="${id}"]`) || form.projet[0]; b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); }
 function fondu(swap, then) { if (calm.matches) { swap(); then?.(); return; } veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, fill: 'forwards' }).onfinish = () => { swap(); veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, fill: 'forwards' }); then?.(); }; }
 function dedans() {
-  const id = chosen, k = st.town.homes[id]; look = 0; feuille('bas', false); st.stop(); st.to({ pos: k.front.clone().addScaledVector(k.n, 9), look: k.front.clone(), fov: 34, ox: 0, oy: 0 }, 900);
+  const id = chosen, k = st.town.homes[id]; look = 0; feuille('bas', false); bascule.hidden = true; st.stop(); st.to({ pos: k.front.clone().addScaledVector(k.n, 9), look: k.front.clone(), fov: 34, ox: 0, oy: 0 }, 900);
   setTimeout(() => fondu(() => { if (chosen !== id) return; st.stop(); st.enter(id); st.set(st.window(id, { back: 1.6, oy: -.04 })); document.body.classList.add('indoors'); $('#sortir').hidden = false; $('#cote').hidden = k.sides < 2; $('#entrer').textContent = 'Revenir dehors'; }, () => chosen === id && st.inside && st.to(st.window(id, { oy: -.04 }), 900)), calm.matches ? 0 : 620);
 }
 function dehors(now) {
-  const f = () => { st.enter(null); montrer(); document.body.classList.remove('indoors'); $('#sortir').hidden = $('#cote').hidden = true; if ($('#entrer')) $('#entrer').textContent = 'Voir depuis la fenêtre'; if (chosen) { cam = viser(chosen); apply(); } };
+  const f = () => { st.enter(null); montrer(); document.body.classList.remove('indoors'); $('#sortir').hidden = $('#cote').hidden = true; if ($('#entrer')) $('#entrer').textContent = 'Voir depuis la fenêtre'; if (chosen) { feuille('mi', false); cam = viser(chosen); apply(); } majBascule(); };
   if (now) return f(); fondu(f, () => $('#entrer')?.focus({ preventScroll: true }));
 }
 $('#sortir').addEventListener('click', () => dehors());
@@ -297,23 +297,33 @@ function direct() {
   const flux = new EventSource('/api/flux'); flux.onmessage = e => { dernier = JSON.parse(e.data); montre(true); attendues(); if (dernier.version !== version) charger(); }; flux.onerror = () => montre(false);
 }
 
-/* --- téléphone : panneau qui glisse du bas (bas, mi, haut), filtres dans un écran à part --- */
+/* --- téléphone : panneau du bas (replié ou ouvert ; une fiche s'ouvre à mi-hauteur), bouton carte / liste, filtres dans un écran à part --- */
 const mobile = matchMedia('(max-width: 760px)'), panneau = $('.panel'), poignee = $('#poignee'), dialogue = $('#filtres-dialogue'), ancre = document.createComment('filtres');
-form.before(ancre); let feuilleEtat = 'bas';
+form.before(ancre); let feuilleEtat = 'bas', depuis = 'bas'; const bascule = $('#bascule');
 const positions = () => { const h = innerHeight, peek = poignee.offsetHeight + (liste.hidden ? 64 : $('.count').offsetHeight + $('#direct').offsetHeight + 16); return { haut: 70, mi: Math.round(h * .5), bas: Math.max(h * .5, h - peek) }; };
 // la partie visible de la carte est au-dessus du panneau : le centre de la vue y remonte
 function visible() { const p = positions(); return [64 / innerHeight, (feuilleEtat === 'haut' ? p.mi : p[feuilleEtat]) / innerHeight]; } // bande de carte visible, en parts de l'écran, entre la barre du haut et le panneau
 function decal() { if (!mobile.matches || !st) return 0; const [h, b] = visible(); return (h + b) / 2 - .5; }
 function feuille(e, recadrer = true) {
   if (!mobile.matches) return; coinsVus = null; const avant = feuilleEtat; feuilleEtat = e; const p = positions(); panneau.classList.toggle('haut', e === 'haut'); panneau.style.top = p[e] + 'px'; if (e !== 'haut') panneau.scrollTop = 0;
-  poignee.setAttribute('aria-expanded', e === 'haut'); poignee.setAttribute('aria-label', e === 'haut' ? 'Réduire la liste' : 'Agrandir la liste'); map.style.setProperty('--sous-carte', innerHeight - (e === 'haut' ? p.mi : p[e]) + 'px');
+  poignee.setAttribute('aria-expanded', e === 'haut'); poignee.setAttribute('aria-label', e === 'haut' ? 'Voir la carte' : chosen ? 'Voir toute la fiche' : 'Voir la liste'); majBascule(); document.documentElement.style.setProperty('--sous-carte', innerHeight - (e === 'haut' ? p.mi : p[e]) + 'px');
   if (st && recadrer && avant !== e && (avant === 'haut') + (e === 'haut') < 2) apply(calm.matches ? 0 : 320);
 }
-function placerFiltres() { if (mobile.matches) $('#filtres-dialogue .corps').append(form); else { if (dialogue.open) dialogue.close(); ancre.after(form); panneau.classList.remove('haut', 'glisse'); panneau.style.top = ''; map.style.removeProperty('--sous-carte'); } }
+function placerFiltres() { if (mobile.matches) $('#filtres-dialogue .corps').append(form); else { if (dialogue.open) dialogue.close(); ancre.after(form); panneau.classList.remove('haut', 'glisse'); panneau.style.top = ''; document.documentElement.style.removeProperty('--sous-carte'); bascule.hidden = true; } }
 function majMobile() {
   const n = [form.projet.value, form.zone.value, form.type.value, form.pieces.value !== '1', form.max.value].filter(Boolean).length; $('#nb-filtres').textContent = n || '';
   $('#ouvrir-filtres').setAttribute('aria-label', n ? `Filtres, ${n} actif${n > 1 ? 's' : ''}` : 'Filtres'); $('#filtres-voir').textContent = shown.length ? `Voir ${shown.length > 1 ? 'les ' + shown.length + ' biens' : 'le bien'}` : 'Aucun bien'; $('#filtres-raz').hidden = !n;
 }
+// un bouton toujours visible pour passer de la carte à la liste (ou à toute la fiche), sans avoir à glisser
+const ICONES = { liste: '<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r=".6"/><circle cx="4" cy="12" r=".6"/><circle cx="4" cy="18" r=".6"/>', carte: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>', haut: '<path d="M6 15l6-6 6 6"/>' };
+function majBascule() {
+  if (!mobile.matches) return; const vers = feuilleEtat === 'haut' ? 'carte' : chosen ? feuilleEtat === 'mi' ? 'haut' : null : 'liste';
+  bascule.hidden = !vers || !!st?.inside; if (!vers) return; bascule.classList.toggle('dessus', vers === 'liste'); document.documentElement.style.setProperty('--bascule', vers === 'liste' ? '3.9rem' : '0px');
+  bascule.querySelector('svg').innerHTML = ICONES[vers]; bascule.querySelector('span').textContent = vers === 'carte' ? 'Voir la carte' : vers === 'haut' ? 'Voir toute la fiche' : 'Voir la liste';
+}
+bascule.addEventListener('click', () => feuille(feuilleEtat === 'haut' ? chosen ? 'mi' : 'bas' : 'haut'));
+// toucher le panneau replié ouvre la liste
+panneau.addEventListener('click', e => { if (mobile.matches && feuilleEtat === 'bas' && !chosen && !e.target.closest('button, a, input, select')) feuille('haut'); });
 $('#ouvrir-filtres').addEventListener('click', () => dialogue.showModal());
 $('#filtres-voir').addEventListener('click', () => { dialogue.close(); if (chosen) fermer(); feuille('bas'); });
 $('#filtres-dialogue .fermer').addEventListener('click', () => dialogue.close());
@@ -323,12 +333,15 @@ dialogue.addEventListener('click', e => { if (e.target === dialogue) dialogue.cl
 { let y0 = null, t0 = 0, dy = 0, glisse = false, bloque = false;
   panneau.addEventListener('pointerdown', e => { if (!mobile.matches || e.button) return; const prise = e.target.closest('#poignee, .count') && !e.target.closest('#ouvrir-filtres'); if (feuilleEtat === 'haut' && !prise) return; if (e.target.closest('.photos, select, input')) return; y0 = e.clientY; t0 = panneau.offsetTop; dy = 0; glisse = false; });
   panneau.addEventListener('pointermove', e => { if (y0 === null) return; dy = e.clientY - y0; if (!glisse && Math.abs(dy) > 8) { glisse = true; panneau.classList.add('glisse'); panneau.setPointerCapture(e.pointerId); } if (glisse) { const p = positions(); panneau.style.top = clamp(t0 + dy, p.haut, p.bas) + 'px'; } });
-  const lacher = () => { if (y0 === null) return; y0 = null; panneau.classList.remove('glisse'); if (!glisse) return; bloque = true; setTimeout(() => { bloque = false; }, 0); const ordre = ['haut', 'mi', 'bas'], i = ordre.indexOf(feuilleEtat), p = positions(), ici = panneau.offsetTop;
-    const vise = Math.abs(dy) > 40 ? ordre[clamp(i + Math.sign(dy) * Math.max(1, Math.round(Math.abs(dy) / (p.bas - p.mi + 1))), 0, 2)] : ordre.reduce((a, b) => Math.abs(p[b] - ici) < Math.abs(p[a] - ici) ? b : a); feuille(vise); };
+  const lacher = () => { if (y0 === null) return; y0 = null; panneau.classList.remove('glisse'); if (!glisse) return; bloque = true; setTimeout(() => { bloque = false; }, 0);
+    // la liste a deux positions (repliée, ouverte) ; une fiche en a trois (mi-hauteur, ouverte, et glisser tout en bas la ferme)
+    const ordre = chosen ? ['haut', 'mi', 'ferme'] : ['haut', 'bas'], i = Math.max(0, ordre.indexOf(chosen && feuilleEtat === 'bas' ? 'ferme' : feuilleEtat)), p = positions(), y = k => p[k === 'ferme' ? 'bas' : k], ici = panneau.offsetTop;
+    const vise = Math.abs(dy) > 40 ? ordre[clamp(i + Math.sign(dy) * Math.max(1, Math.round(Math.abs(dy) / (p.bas - p.mi + 1))), 0, ordre.length - 1)] : ordre.reduce((a, b) => Math.abs(y(b) - ici) < Math.abs(y(a) - ici) ? b : a);
+    if (vise === 'ferme') { if (feuilleEtat === 'bas') feuille('bas'); else retour(); } else feuille(vise); };
   panneau.addEventListener('pointerup', lacher); panneau.addEventListener('pointercancel', lacher);
   panneau.addEventListener('click', e => { if (bloque) { e.preventDefault(); e.stopPropagation(); } }, true);
 }
-poignee.addEventListener('click', () => feuille(feuilleEtat === 'bas' ? 'mi' : feuilleEtat === 'mi' ? 'haut' : 'mi'));
+poignee.addEventListener('click', () => feuille(feuilleEtat === 'haut' ? chosen ? 'mi' : 'bas' : 'haut'));
 mobile.addEventListener('change', () => { placerFiltres(); if (mobile.matches) feuille(chosen ? 'mi' : 'bas', false); });
 addEventListener('resize', () => { if (mobile.matches) feuille(feuilleEtat, false); });
 placerFiltres(); feuille('bas', false);
