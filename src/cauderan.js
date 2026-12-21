@@ -112,7 +112,7 @@ function remplir(l) {
   for (const i of fiche.querySelectorAll('.photos img')) i.addEventListener('error', () => i.remove());
 }
 function fermer() { if (st?.inside) dehors(true); chosen = null; fiche.hidden = true; liste.hidden = false; if (retenu) { retenu = false; actualiser(recu); } majBascule(); }
-function retour() { const id = chosen; fermer(); lister(); etat(); feuille(depuis === 'haut' ? 'haut' : 'bas'); if (st && cam) { cam = cible ? accueil() : { ...cam, dist: clamp(cam.dist * 3.4, 650, 1000), pol: Math.max(cam.pol, 46 * R), ox: 0, oy: -.03 }; apply(calm.matches ? 0 : 900); } /* on revient à l’endroit cherché, sinon on recule juste assez pour revoir le quartier autour du bien */ const b = $(`#biens [data-id="${id}"]`) || form.projet[0]; b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); }
+function retour() { const id = chosen; fermer(); lister(); etat(); feuille(depuis === 'haut' ? 'haut' : 'bas'); if (st && cam) { cam = cible ? accueil() : { ...cam, dist: clamp(cam.dist * 3.4, 650, 1000), pol: Math.max(cam.pol, 46 * R), ox: 0, oy: -.03 }; apply(calm.matches ? 0 : 900); } /* on revient à l’endroit cherché, sinon on recule juste assez pour revoir le quartier autour du bien */ if (mobile.matches && depuis !== 'haut') { canvas.focus({ preventScroll: true }); return; } /* au téléphone, on revient sur la carte : rien ne doit faire défiler la liste repliée */ const b = $(`#biens [data-id="${id}"]`) || form.projet[0]; b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); }
 function fondu(swap, then) { if (calm.matches) { swap(); then?.(); return; } veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, fill: 'forwards' }).onfinish = () => { swap(); veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, fill: 'forwards' }); then?.(); }; }
 function dedans() {
   const id = chosen, k = st.town.homes[id]; look = 0; feuille('bas', false); bascule.hidden = true; st.stop(); st.to({ pos: k.front.clone().addScaledVector(k.n, 9), look: k.front.clone(), fov: 34, ox: 0, oy: 0 }, 900);
@@ -239,7 +239,7 @@ function gestes() {
   const ps = new Map(); let moved = 0, gap = 0, mid, angle = 0, depart = null;
   // le clic droit sert à pivoter : pas de menu sur la carte ni sur ses étiquettes (sauf dans un champ de saisie)
   map.addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea')) e.preventDefault(); });
-  const debut = e => { canvas.setPointerCapture(e.pointerId); ps.set(e.pointerId, [e.clientX, e.clientY]); if (ps.size === 1) moved = 0; gap = 0; canvas.classList.add('drag'); };
+  const debut = e => { if (e.isPrimary) ps.clear(); /* un premier doigt posé : aucun autre n'est sur l'écran, on oublie tout doigt resté en mémoire */ canvas.setPointerCapture(e.pointerId); ps.set(e.pointerId, [e.clientX, e.clientY]); if (ps.size === 1) moved = 0; gap = 0; canvas.classList.add('drag'); };
   canvas.addEventListener('pointerdown', e => { depart = null; debut(e); });
   // une étiquette de prix ou un nom de lieu ne bloque pas la carte : on glisse depuis lui comme depuis le fond, un clic bref garde son effet
   for (const calque of [tags, $('#reperes')]) { calque.addEventListener('pointerdown', e => { if (e.button > 2) return; e.preventDefault(); depart = e.target.closest('button'); debut(e); }); calque.addEventListener('wheel', e => { e.preventDefault(); canvas.dispatchEvent(new WheelEvent('wheel', e)); }, { passive: false }); }
@@ -250,7 +250,7 @@ function gestes() {
     else if (moved > 4) { const deplacer = e.pointerType === 'mouse' ? e.buttons === 1 && !e.shiftKey : !e.shiftKey; if (deplacer && !st.inside) { pan(dx, dy); apply(); } else turn(dx, dy); }
   });
   const up = e => { if (!ps.delete(e.pointerId)) return; gap = 0; if (!ps.size) canvas.classList.remove('drag'); if (e.type === 'pointerup' && moved < 6 && e.button === 0 && depart) { const b = depart; depart = null; b.click(); return; } depart = null; if (e.type === 'pointerup' && moved < 6 && !st.inside) { const r = canvas.getBoundingClientRect(), id = st.hit(e.clientX - r.left, e.clientY - r.top); if (id) choisir(id); } };
-  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('lostpointercapture', up);
   canvas.addEventListener('wheel', e => { e.preventDefault(); if (st.inside) return; zoom(Math.exp(clamp(e.deltaY, -120, 120) * .0012)); apply(); }, { passive: false });
   const act = { soleil: () => { const b = $('[data-do=soleil]'), o = map.classList.toggle('soleil'); b.setAttribute('aria-pressed', o); coinsVus = null; }, in: () => zoom(.7), out: () => zoom(1.4), left: () => { cam.az -= Math.PI / 4; }, right: () => { cam.az += Math.PI / 4; } };
   document.querySelectorAll('[data-do]').forEach(b => b.addEventListener('click', () => { act[b.dataset.do](); apply(350); }));
