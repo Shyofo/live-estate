@@ -51,5 +51,5 @@
 #biens i { grid-column: 1; grid-row: 1 / 5; aspect-ratio: 1; border-radius: .55rem; background: var(--mist); } #biens button:hover i { background: #fff; }
 
 /* en direct */
-#direct { line-height: 1.4; margin-top: 1rem; } #direct p:empty { display: none; } #direct.vit #direct-texte, #fraiche { font-weight: 600; } #attente { color: var(--soft); } #direct.arret #direct-texte { font-weight: 600; color: #7a4a00; }
+#direct { line-height: 1.4; margin-top: .2rem; font-size: .8rem; color: var(--soft); } #direct p:empty { display: none; } #direct.arret #direct-texte { font-weight: 600; color: #7a4a00; } /* .arret : seulement sur l’ordinateur, jamais en ligne */
 #biens .neuf { color: #17663f; }
