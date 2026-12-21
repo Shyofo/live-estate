@@ -95,7 +95,7 @@ function choisir(id, focus = true) {
 function remplir(l) {
   const id = l.id; fiche.className = l.deal;
   const k = st?.town.homes[id], j = l.jumeau && byId(l.jumeau), sites = l.annonces.filter(a => a.url), noms = [...new Set(l.agences)].filter(n => !/^(Annonceur|Proposé par)/.test(n));
-  fiche.innerHTML = `<button class="back" type="button">${mobile.matches && depuis !== 'haut' ? 'Fermer la fiche' : 'Retour aux résultats'}</button>${l.photos.length ? `<div class="photos" tabindex="0" role="group" aria-label="Photos de l’annonce">${l.photos.map((p, i) => `<img src="${esc(p)}" alt="Photo ${i + 1} de l’annonce" width="640" height="480" loading="${i ? 'lazy' : 'eager'}">`).join('')}</div>` : ''}
+  fiche.innerHTML = `<button class="back" type="button"><svg class="croix" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>${mobile.matches && depuis !== 'haut' ? 'Fermer la fiche' : 'Retour aux résultats'}</span></button><button class="deplier" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>Voir toute la fiche</button>${l.photos.length ? `<div class="photos" tabindex="0" role="group" aria-label="Photos de l’annonce">${l.photos.map((p, i) => `<img src="${esc(p)}" alt="Photo ${i + 1} de l’annonce" width="640" height="480" loading="${i ? 'lazy' : 'eager'}">`).join('')}</div>` : ''}
   <h1 id="fiche-nom" class="ts-title">${esc(l.nom)}${l.type === 'Chambre' && l.m2 > 25 ? '' : ', ' + m2(l.m2)}</h1><div><p class="price">${prix(l)}</p><p>${l.deal === 'vente' ? euro(l.prix / l.m2) + ' le m²' : l.charges === true ? 'Charges comprises' : l.charges === false ? 'Hors charges' : 'Charges non précisées'}</p></div>
   ${k?.vue ? '<button id="entrer" class="ts-button" type="button">Voir depuis la fenêtre</button>' : ''}
   ${l.parti ? '<div class="alerte parti"><strong>Cette annonce n’est plus en ligne</strong>Elle quittera la liste quand tu fermeras cette fiche.</div>' : ''}
@@ -108,7 +108,7 @@ function remplir(l) {
   ${noms.length ? `<div><h2>Annonceurs</h2><ul>${noms.map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>` : ''}
   ${sites.length ? `<div><h2>Annonces d’origine</h2><ul>${sites.slice(0, 8).map(a => `<li><a class="link" href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">Voir sur ${esc(a.site || new URL(a.url).hostname)}</a></li>`).join('')}</ul></div>` : ''}
   <p class="note">Vu en ligne le ${new Date(l.vu).toLocaleDateString('fr-FR')}.</p>`;
-  fiche.querySelector('.back').addEventListener('click', retour); $('#entrer')?.addEventListener('click', () => st.inside ? dehors() : dedans()); $('#jumeau')?.addEventListener('click', () => choisir(j.id));
+  fiche.querySelector('.back').addEventListener('click', retour); fiche.querySelector('.deplier').addEventListener('click', () => feuille('haut')); $('#entrer')?.addEventListener('click', () => st.inside ? dehors() : dedans()); $('#jumeau')?.addEventListener('click', () => choisir(j.id));
   for (const i of fiche.querySelectorAll('.photos img')) i.addEventListener('error', () => i.remove());
 }
 function fermer() { if (st?.inside) dehors(true); chosen = null; fiche.hidden = true; liste.hidden = false; if (retenu) { retenu = false; actualiser(recu); } majBascule(); }
@@ -317,7 +317,7 @@ function majMobile() {
 // un bouton toujours visible pour passer de la carte à la liste (ou à toute la fiche), sans avoir à glisser
 const ICONES = { liste: '<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r=".6"/><circle cx="4" cy="12" r=".6"/><circle cx="4" cy="18" r=".6"/>', carte: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>', haut: '<path d="M6 15l6-6 6 6"/>' };
 function majBascule() {
-  if (!mobile.matches) return; const vers = feuilleEtat === 'haut' ? 'carte' : chosen ? feuilleEtat === 'mi' ? 'haut' : null : 'liste';
+  if (!mobile.matches) return; const vers = feuilleEtat === 'haut' ? 'carte' : chosen ? null : 'liste';
   bascule.hidden = !vers || !!st?.inside; if (!vers) return; bascule.classList.toggle('dessus', vers === 'liste'); document.documentElement.style.setProperty('--bascule', vers === 'liste' ? '3.9rem' : '0px');
   bascule.querySelector('svg').innerHTML = ICONES[vers]; bascule.querySelector('span').textContent = vers === 'carte' ? 'Voir la carte' : vers === 'haut' ? 'Voir toute la fiche' : 'Voir la liste';
 }
