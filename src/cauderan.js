@@ -129,7 +129,7 @@ addEventListener('keydown', e => { if (e.key !== 'Escape' || !chosen) return; st
 /* --- prix sur la carte --- */
 function etiquettes() {
   tags.innerHTML = ''; tagEls = {};
-  for (const l of surCarte()) { const b = document.createElement('button'); b.type = 'button'; b.className = l.deal + (l.bat === null ? ' approx' : ''); b.textContent = euro(l.prix); b.setAttribute('aria-label', `${l.nom}, ${prix(l)}, ${court(l)}`); b.tabIndex = -1; b.addEventListener('click', () => choisir(l.id)); tags.append(b); tagEls[l.id] = b; } st.request();
+  for (const l of surCarte()) { const b = document.createElement('button'); b.type = 'button'; b.className = l.deal + (l.bat === null ? ' approx' : ''); b.textContent = euro(l.prix) + (l.deal === 'location' ? '/mois' : ''); /* un loyer se lit comme un loyer, même sans connaître les couleurs */ b.setAttribute('aria-label', `${l.nom}, ${prix(l)}, ${court(l)}`); b.tabIndex = -1; b.addEventListener('click', () => choisir(l.id)); tags.append(b); tagEls[l.id] = b; } st.request();
 }
 function placer() {
   if (st.inside) return; const boxes = coins(), points = [], pts = surCarte().map(l => ({ l, p: st.project(st.town.homes[l.id].top) })).sort((a, b) => (b.l.id === chosen) - (a.l.id === chosen) || a.p.z - b.p.z);
@@ -300,7 +300,7 @@ function direct() {
 /* --- téléphone : panneau du bas (replié ou ouvert ; une fiche s'ouvre à mi-hauteur), bouton carte / liste, filtres dans un écran à part --- */
 const mobile = matchMedia('(max-width: 760px)'), panneau = $('.panel'), poignee = $('#poignee'), dialogue = $('#filtres-dialogue'), ancre = document.createComment('filtres');
 form.before(ancre); let feuilleEtat = 'bas', depuis = 'bas'; const bascule = $('#bascule');
-const positions = () => { const h = innerHeight, peek = poignee.offsetHeight + (liste.hidden ? 64 : $('.count').offsetHeight + $('#direct').offsetHeight + 16); return { haut: 70, mi: Math.round(h * .5), bas: Math.max(h * .5, h - peek) }; };
+const positions = () => { const h = innerHeight, lg = $('#liste .legende'), peek = liste.hidden ? poignee.offsetHeight + 64 : lg.offsetTop + lg.offsetHeight + 14; /* replié, le panneau montre tout jusqu'à la légende */ return { haut: 70, mi: Math.round(h * .5), bas: Math.max(h * .5, h - peek) }; };
 // la partie visible de la carte est au-dessus du panneau : le centre de la vue y remonte
 function visible() { const p = positions(); return [64 / innerHeight, (feuilleEtat === 'haut' ? p.mi : p[feuilleEtat]) / innerHeight]; } // bande de carte visible, en parts de l'écran, entre la barre du haut et le panneau
 function decal() { if (!mobile.matches || !st) return 0; const [h, b] = visible(); return (h + b) / 2 - .5; }
@@ -344,7 +344,7 @@ dialogue.addEventListener('click', e => { if (e.target === dialogue) dialogue.cl
 poignee.addEventListener('click', () => feuille(feuilleEtat === 'haut' ? chosen ? 'mi' : 'bas' : 'haut'));
 mobile.addEventListener('change', () => { placerFiltres(); if (mobile.matches) feuille(chosen ? 'mi' : 'bas', false); });
 addEventListener('resize', () => { if (mobile.matches) feuille(feuilleEtat, false); });
-placerFiltres(); feuille('bas', false);
+placerFiltres(); feuille('bas', false); document.fonts?.ready.then(() => { if (mobile.matches) feuille(feuilleEtat, false); });
 
 /* --- départ --- */
 if (url.get('projet')) form.projet.value = url.get('projet'); for (const k of ['zone', 'type', 'pieces']) if (url.get(k)) { form[k].value = url.get(k); if (form[k].selectedIndex < 0) form[k].selectedIndex = 0; }

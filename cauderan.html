@@ -31,6 +31,7 @@
     </form>
     <div class="count"><p id="compte" role="status"></p><button id="raz" type="button" hidden>Effacer les filtres</button><button id="ouvrir-filtres" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Filtres<span id="nb-filtres"></span></button></div>
     <div id="direct"><p id="direct-texte"></p><p id="fraiche" role="status"></p><p id="attente"></p></div>
+    <p class="legende"><span class="vente">À vendre</span><span class="location">À louer</span><span class="approx">Adresse approximative</span></p>
     <ul id="biens"></ul>
     <p class="note" id="sources"></p>
   </div>
@@ -56,6 +57,7 @@
     <button type="button" data-do="right" aria-label="Tourner à droite"><svg viewBox="0 0 24 24"><path d="M19 9c-2-3-4.500-4-7-4-4.500 0-8 3-8 7s3.500 7 8 7c2 0 4-.6 5.500-1.800M19 4v5h-5"/></svg></button>
   </div>
   <div class="dedans"><button id="sortir" class="ts-button" type="button" hidden>Revenir dehors</button><button id="cote" class="ts-button" type="button" hidden>Changer de façade</button></div>
+  <p class="legende" aria-hidden="true"><span class="vente">À vendre</span><span class="location">À louer</span><span class="approx">Adresse approximative</span></p>
   <div class="hourbar"><label for="heure"><output id="heure-texte" for="heure"></output><span id="etat">le 21 juin</span></label><input id="heure" type="range" min="6.5" max="21.75" step="0.25" value="16.5"></div>
 </section>
 <button id="bascule" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span></span></button>
