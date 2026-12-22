@@ -44,4 +44,4 @@
   .controls { right: .7rem; top: .7rem; } .controls [data-do=in], .controls [data-do=out] { display: none; }
   .hourbar { bottom: .6rem; padding: .5rem .9rem 0; width: calc(100% - 1.2rem); } .hourbar input { height: 40px; } .tags button { font-size: 1rem; padding: .45rem .5rem; }
 }
-@media (min-width: 761px) { .brand img { height: 3.4rem; } }
+@media (min-width: 761px) { .brand img { height: 3.65rem; } }

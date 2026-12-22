@@ -142,4 +142,4 @@ footer :focus-visible { outline-color: #ffc53d; box-shadow: none; }
 @media (prefers-reduced-motion: no-preference) { .lieu-vue img { transition: opacity .35s ease; } }
 /* très grands textes sur petit écran */
 @media (max-width: 760px) { body { overflow-wrap: anywhere; } .bien > *, .merge > *, .duel > *, .faq > *, .places > *, .sun-panel > * { min-width: 0; } @media (max-width: 20rem) { .bien { grid-template-columns: minmax(0, 1fr); } .bien img { grid-row: auto; aspect-ratio: 4 / 3; } } }
-@media (min-width: 761px) { .menu > [rel~=home] img { height: clamp(3.5rem, 2.9rem + .95vw, 4.2rem); } }
+@media (min-width: 761px) { .menu > [rel~=home] img { height: clamp(3.75rem, 3.1rem + 1.02vw, 4.5rem); } }
