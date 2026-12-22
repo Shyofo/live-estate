@@ -20,8 +20,9 @@ Un repère de carte devient un oiseau, posé sur sa branche.
 |---|---|---|
 | Bleu nuit | `#14232E` | 20, 35, 46 |
 | Vermillon | `#E23D12` | 226, 61, 18 |
+| Blanc (fond de l'icône) | `#FFFFFF` | 255, 255, 255 |
 | Vermillon sur fond sombre | `#FF6A45` | 255, 106, 69 |
-| Bleu ciel (fond de l'icône) | `#93C4E8` | 147, 196, 232 |
+| Bleu ciel (fond possible, jamais dans le logo) | `#93C4E8` | 147, 196, 232 |
 
 ## Écrire le nom
 - Dans le logo : **on se pose**, en minuscules, mots rapprochés, « se » en vermillon. Toujours utiliser les fichiers, ne pas le retaper.
