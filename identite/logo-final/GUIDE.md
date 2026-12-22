@@ -30,7 +30,7 @@ Un repère de carte devient un oiseau, posé sur sa branche.
 
 ## Taille et espace
 - Logo horizontal : au moins 120 px de large. En dessous, prendre l'oiseau seul.
-- Avec la phrase « Tout l’immobilier d’un coup d’œil » : au moins 250 px de large (6 cm à l’impression). En dessous, prendre le logo sans phrase.
+- Avec la phrase « L’immobilier d’un coup d’œil » : au moins 250 px de large (6 cm à l’impression). En dessous, prendre le logo sans phrase.
 - Avec la branche : au moins 40 px de haut.
 - Laisser autour un espace au moins égal à l'œil de l'oiseau.
 
