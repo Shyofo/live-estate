@@ -15,6 +15,7 @@
 <script src="assets/cauderan.bundle.js" defer></script>
 </head>
 <body class="app">
+<a class="skip" href="#maquette">Aller à la carte</a>
 <main class="panel">
   <header><a class="brand" href="index.html" aria-label="On se pose, accueil"><picture><source media="(max-width: 760px)" srcset="assets/logo-oiseau.svg"><img src="assets/logo-phrase.svg" alt="On se pose. L’immobilier d’un coup d’œil" width="1077" height="245"></picture></a></header>
   <button id="poignee" type="button" aria-label="Agrandir la liste" aria-expanded="false"><span></span></button>
@@ -38,7 +39,7 @@
   <article id="fiche" tabindex="-1" hidden aria-labelledby="fiche-nom"></article>
 </main>
 <section class="map" aria-label="Carte 3D de Caudéran et du Bouscat">
-  <canvas id="maquette" tabindex="0" aria-label="Carte 3D. Flèches pour tourner et incliner, plus et moins pour approcher. Les biens sont aussi dans la liste."></canvas>
+  <canvas id="maquette" tabindex="0" aria-label="Carte 3D. Flèches pour tourner et incliner, Maj et flèches pour se déplacer, plus et moins pour approcher. Les biens sont aussi dans la liste."></canvas>
   <div id="reperes" class="tags" aria-hidden="true"></div>
   <div id="prix" class="tags"></div>
   <div class="situation"></div>
@@ -64,7 +65,7 @@
 <dialog id="filtres-dialogue" aria-labelledby="filtres-titre">
   <div class="tete"><h2 id="filtres-titre">Filtres</h2><button type="button" class="fermer" aria-label="Fermer les filtres"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="corps"></div>
-  <div class="pied"><button type="button" id="filtres-raz" class="back">Tout effacer</button><button type="button" id="filtres-voir" class="ts-button">Voir les biens</button></div>
+  <div class="pied"><button type="button" id="filtres-raz" class="back">Effacer les filtres</button><button type="button" id="filtres-voir" class="ts-button">Voir les biens</button></div>
 </dialog>
 </body>
 </html>

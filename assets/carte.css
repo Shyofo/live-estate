@@ -13,7 +13,7 @@
 #raz, .back { border: 0; background: none; padding: .6rem 0; font-weight: 600; text-decoration: underline; text-underline-offset: .25em; cursor: pointer; }
 #biens { list-style: none; display: grid; gap: .4rem; }
 #biens button { width: 100%; display: grid; grid-template-columns: 7.4rem 1fr; column-gap: 1rem; align-content: center; text-align: left; border: 0; border-radius: .8rem; padding: .45rem; margin-inline: -.45rem; width: calc(100% + .9rem); background: none; cursor: pointer; line-height: 1.35; }
-#biens button:hover, #biens button.on { background: var(--mist); }
+#biens button.on { background: var(--mist); } @media (hover: hover) { #biens button:hover { background: var(--mist); } }
 #biens img { grid-row: 1 / 4; width: 100%; height: auto; aspect-ratio: 1.15; object-fit: cover; border-radius: .55rem; } #biens strong { font-weight: 640; align-self: end; } #biens span { color: var(--soft); font-size: 1rem; } #biens b { color: var(--c); }
 .panel .note { margin-top: 1.2rem; }
 
@@ -32,7 +32,7 @@
 .tags button:not(.dot) { z-index: 2; }
 .tags .dot { width: 18px; height: 18px; padding: 0; border-radius: 50%; border: 3px solid #fff; font-size: 0; } .tags .dot::after { display: none; } .tags .dot::before { inset: -13px; }
 .tags button.on { background: var(--ink); z-index: 3; } .tags .on::after { background: var(--ink); } .tags button:not(.x):hover { z-index: 4; }
-.controls { position: absolute; right: 1.2rem; top: 1.2rem; display: grid; gap: .35rem; } .controls button { width: 48px; height: 48px; border: 0; border-radius: .65rem; background: #fff; display: grid; place-items: center; cursor: pointer; } .controls button:hover { background: var(--mist); } .controls svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.controls { position: absolute; right: 1.2rem; top: 1.2rem; display: grid; gap: .35rem; } .controls button { width: 48px; height: 48px; border: 0; border-radius: .65rem; background: #fff; display: grid; place-items: center; cursor: pointer; } @media (hover: hover) { .controls button:hover { background: var(--mist); } } .controls svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #sortir { position: absolute; left: 1.2rem; top: 1.2rem; font-size: 1.0625rem; }
 .hourbar { position: absolute; left: 50%; translate: -50% 0; bottom: 1.2rem; width: min(36rem, 100% - 2.4rem); background: #fff; border-radius: .9rem; padding: .8rem 1.2rem .3rem; } .hourbar label { display: flex; gap: .8rem; } .hourbar output { font-weight: 680; min-width: 4.6em; font-variant-numeric: tabular-nums; }
 .indoors .tags, .indoors .controls { display: none; }
