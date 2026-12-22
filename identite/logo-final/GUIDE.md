@@ -9,6 +9,7 @@ Un repère de carte devient un oiseau, posé sur sa branche.
 | Haut du site, documents | `svg/logo-couleur.svg` |
 | Fond sombre | `svg/logo-fond-sombre.svg` |
 | Espace carré ou étroit | `svg/logo-vertical-couleur.svg` |
+| Avec la phrase (carte de visite, affiche, réseaux) | `svg/logo-phrase-couleur.svg` ou `svg/logo-phrase-vertical-couleur.svg` |
 | Photo de profil, appli | `svg/icone-appli.svg` ou `png/icone-appli.png` |
 | Impression en une couleur | `svg/logo-noir.svg` ou `svg/logo-blanc.svg` |
 | Moins de 40 px | `svg/oiseau-petit-couleur.svg` (sans branche) |
@@ -29,6 +30,7 @@ Un repère de carte devient un oiseau, posé sur sa branche.
 
 ## Taille et espace
 - Logo horizontal : au moins 120 px de large. En dessous, prendre l'oiseau seul.
+- Avec la phrase « Vu d’en haut, on choisit mieux. » : au moins 280 px de large (6 cm à l’impression). En dessous, prendre le logo sans phrase.
 - Avec la branche : au moins 40 px de haut.
 - Laisser autour un espace au moins égal à l'œil de l'oiseau.
 
@@ -38,7 +40,7 @@ Un repère de carte devient un oiseau, posé sur sa branche.
 - Poser la version couleur sur un fond sombre ou une photo chargée.
 
 ## Police
-Le nom est dessiné à partir de Gabarito ExtraBold (licence libre SIL OFL 1.1) et converti en tracés : aucune police à installer.
+Le nom est dessiné à partir de Gabarito ExtraBold et la phrase en Figtree SemiBold (licence libre SIL OFL 1.1), le tout converti en tracés : aucune police à installer.
 
 ## Reste à vérifier
 La disponibilité du nom et la ressemblance avec des logos déposés (INPI, EUIPO).
