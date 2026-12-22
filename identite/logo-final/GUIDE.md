@@ -24,7 +24,7 @@ Un repère de carte devient un oiseau, posé sur sa branche.
 | Bleu ciel (fond de l'icône) | `#93C4E8` | 147, 196, 232 |
 
 ## Écrire le nom
-- Dans le logo : **on se pose**, en minuscules.
+- Dans le logo : **on se pose**, en minuscules, mots rapprochés, « se » en vermillon. Toujours utiliser les fichiers, ne pas le retaper.
 - Dans une phrase : **On se pose**.
 - Adresse : onsepose.com
 
