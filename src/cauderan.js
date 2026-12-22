@@ -22,13 +22,13 @@ let st, pile = !!history.state?.fiche, chosen = null, shown = BIENS, cam, tagEls
 
 /* --- textes : les annonces viennent de l'extérieur, tout est échappé --- */
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const byId = id => BIENS.find(l => l.id === id), prix = l => euro(l.prix) + (l.deal === 'location' ? ' par mois' : ''), m2 = n => n.toLocaleString('fr-FR') + ' m²';
+const byId = id => BIENS.find(l => l.id === id), prix = l => euro(l.prix) + (l.deal === 'location' ? ' par mois' : ''), m2 = n => n.toLocaleString('fr-FR') + '\u00a0m²';
 const surface = l => l.type === 'Chambre' && l.m2 > 25 ? `Logement partagé de ${m2(l.m2)}` : m2(l.m2);
 const ordre = { verifie: 0, probable: 1, approche: 2, defaut: 3 };
 const signe = l => [l.sur, l.bat, l.x, l.z, l.etage, l.dernier, l.deal].join(); // ce qui se voit en 3D
 function preparer() {
-for (const l of BIENS) { if (l.jumeau && byId(l.jumeau)?.dernier) l.dernier = true; l.nom = l.type === 'Chambre' ? /co-?loc|co-?living/i.test(l.titre + l.texte) ? 'Chambre en colocation' : 'Chambre' : `${l.type} ${l.pieces ? l.pieces + (l.pieces > 1 ? ' pièces' : ' pièce') : ''}`.trim(); }
-for (const l of BIENS) if (l.sur !== 'defaut' && !l.rue) { l.rue = rueProche(geo, l.x, l.z); l.repere = geo.lieux.filter(q => q.k !== 'service').map(q => ({ n: q.n, d: Math.hypot(q.x - l.x, q.z - l.z) })).sort((a, b) => a.d - b.d)[0]; }
+for (const l of BIENS) { if (l.jumeau && byId(l.jumeau)?.dernier) l.dernier = true; l.nom = l.type === 'Chambre' ? /co-?loc|co-?living/i.test(l.titre + l.texte) ? 'Chambre en colocation' : 'Chambre' : `${l.type} ${l.pieces ? l.pieces + (l.pieces > 1 ? '\u00a0pièces' : '\u00a0pièce') : ''}`.trim(); }
+for (const l of BIENS) if (l.sur !== 'defaut' && !l.rue) { l.rue = rueProche(geo, l.x, l.z); l.repere = geo.lieux.filter(q => q.k !== 'service').map(q => ({ n: q.n.replace(/'/g, '’'), d: Math.hypot(q.x - l.x, q.z - l.z) })).sort((a, b) => a.d - b.d)[0]; }
 BIENS.sort((a, b) => b.nouveau - a.nouveau || ordre[a.sur] - ordre[b.sur] || a.prix - b.prix);
 $('#sources').textContent = `${BIENS.length} biens : ${BIENS.filter(b => !b.origine).length} via Stream Estate, ${BIENS.filter(b => b.origine).length} relevés sur les sites d’agences. ${geo.sources} Les toits, couleurs et fenêtres sont inventés, et le terrain est à plat. ${SUR_LE_WEB ? 'Version d’essai.' : 'Essai local, non publié.'}`;
 }
@@ -53,7 +53,7 @@ function lister(move) {
   adresse(); if (!st) return; montrer(); if (move) { cam = accueil(); apply(900); }
 }
 const etiquette = l => l.alertes ? '<em>À vérifier</em>' : l.nouveau ? '<em class="neuf">Nouveau</em>' : l.ancienPrix > l.prix ? '<em class="neuf">Prix en baisse</em>' : l.prixPerime ? '<em>Prix modifié</em>' : '';
-const enListe = l => `<button type="button" data-id="${esc(l.id)}" class="${l.deal}">${l.photos[0] ? `<img src="${esc(l.photos[0])}" alt="" width="300" height="300" loading="lazy">` : '<i></i>'}<strong>${esc(l.nom)}</strong><span>${surface(l)}${l.dpe ? ', DPE ' + esc(l.dpe) : ''}</span><b>${prix(l)}</b><small>${l.rue ? esc(l.rue) + ', ' + court(l).toLowerCase() : court(l)}</small>${etiquette(l)}</button>`;
+const enListe = l => `<button type="button" data-id="${esc(l.id)}" class="${l.deal}">${l.photos[0] ? `<img src="${esc(l.photos[0])}" alt="" width="300" height="300" loading="lazy">` : '<i></i>'}<strong>${esc(l.nom)}</strong><span>${surface(l)}${l.dpe ? ', DPE\u00a0' + esc(l.dpe) : ''}</span><b>${prix(l)}</b><small>${l.rue ? esc(l.rue) + ', ' + court(l).toLowerCase() : court(l)}</small>${etiquette(l)}</button>`;
 const lignes = new Map(); // une ligne inchangée est gardée telle quelle : ni photo rechargée, ni focus perdu
 function afficher() {
   const ul = $('#biens'), focus = document.activeElement?.closest?.('#biens button'), la = new Set(shown.map(l => l.id)); for (const id of lignes.keys()) if (!byId(id)) lignes.delete(id);
@@ -86,7 +86,7 @@ const viser = id => { const k = st.town.homes[id]; return k.approx ? { az: -26 *
 const ligne = (n, v) => v === null || v === undefined || v === '' ? '' : `<dt>${n}</dt><dd>${esc(v)}</dd>`;
 function plages(s) { const out = []; for (const q of s) { const l = out.at(-1); l && q - l[1] < .01 ? l[1] = q + .25 : out.push([q, q + .25]); } return out.filter(p => p[1] - p[0] >= .5).slice(0, 3).map(([a, b]) => `de ${heures(a)} à ${heures(b)}`).join(' puis '); }
 function ensoleiller() { // mesuré sur les vrais volumes voisins
-  const k = chosen && st?.town.homes[chosen]; soleil = k?.vue ? st.sunHours(chosen) : []; const d = $('#soleil'); if (d) d.textContent = soleil.length ? `${heures(soleil.length / 4)} sur cette façade le 21 juin${plages(soleil) ? ', ' + plages(soleil) : ''}` : 'Pas de soleil direct sur cette façade le 21 juin'; etat();
+  const k = chosen && st?.town.homes[chosen]; soleil = k?.vue ? st.sunHours(chosen) : []; const d = $('#soleil'); if (d) d.textContent = soleil.length ? `${heures(soleil.length / 4)} sur cette façade le 21\u00a0juin${plages(soleil) ? ', ' + plages(soleil) : ''}` : 'Pas de soleil direct sur cette façade le 21 juin'; etat();
 }
 const TITRE = document.title;
 function choisir(id, focus = true, etape = focus) {
@@ -154,7 +154,7 @@ function placer() {
 const noms = []; let cones = [];
 const PRES = 1500; // au-delà de cette distance, seuls les grands repères restent
 function poserReperes() {
-  const box = $('#reperes'), add = (k, t, pts, extra = '') => { const el = document.createElement('div'); el.className = k; el.innerHTML = extra; el.append(t); box.append(el); const o = { k, el, pts, i: 0, max: 1e9, w: el.offsetWidth, h: el.offsetHeight }; noms.push(o); return o; };
+  const box = $('#reperes'), add = (k, t, pts, extra = '') => { t = t.replace(/'/g, '’'); const el = document.createElement('div'); el.className = k; el.innerHTML = extra; el.append(t); box.append(el); const o = { k, el, pts, i: 0, max: 1e9, w: el.offsetWidth, h: el.offsetHeight }; noms.push(o); return o; };
   for (const z of Object.values(ZONES)) { const [x, y] = place(z); add('secteur', z.nom, [new Vector3(x, 30, y), new Vector3(x, 30, y - 120), new Vector3(x, 30, y + 120)]).min = PRES; }
   for (const v of geo.vers) add('vers', v.n + ', 0,0 km', [], '<svg viewBox="0 0 16 16"><path d="M8 1l6 13-6-3-6 3z"/></svg>').dir = v;
   const grands = geo.lieux.filter(l => l.k === 'eglise' || l.k === 'mairie' || l.n === 'Parc Bordelais').sort((a, b) => (a.k !== 'eglise') - (b.k !== 'eglise'));
@@ -306,17 +306,18 @@ function direct() {
 
 /* --- téléphone : panneau du bas (replié ou ouvert ; une fiche s'ouvre à mi-hauteur), bouton carte / liste, filtres dans un écran à part --- */
 const mobile = matchMedia('(max-width: 760px)'), panneau = $('.panel'), poignee = $('#poignee'), dialogue = $('#filtres-dialogue'), ancre = document.createComment('filtres');
-form.before(ancre); let feuilleEtat = 'bas', depuis = 'bas'; const bascule = $('#bascule');
+form.before(ancre); let feuilleEtat = 'bas', bande = 'bas', depuis = 'bas'; const bascule = $('#bascule');
 const positions = () => { const h = innerHeight, lg = $('#liste .legende'), peek = liste.hidden ? poignee.offsetHeight + 64 : lg.offsetTop + lg.offsetHeight + 14; /* replié, le panneau montre tout jusqu'à la légende */ return { haut: 70, mi: Math.round(h * .5), bas: Math.max(h * .5, h - peek) }; };
 // la partie visible de la carte est au-dessus du panneau : le centre de la vue y remonte
-function visible() { const p = positions(); return [64 / innerHeight, (feuilleEtat === 'haut' ? p.mi : p[feuilleEtat]) / innerHeight]; } // bande de carte visible, en parts de l'écran, entre la barre du haut et le panneau
+function visible() { const p = positions(); return [64 / innerHeight, p[bande] / innerHeight]; } // bande de carte visible, en parts de l'écran, entre la barre du haut et le panneau
 function decal() { if (!mobile.matches || !st) return 0; const [h, b] = visible(); return (h + b) / 2 - .5; }
+const sousCarte = y => { for (const b of [$('.hourbar'), bascule]) b.style.setProperty('--sous-carte', innerHeight - y + 'px'); }; // posé seulement là où il sert : sur toute la page, les 500 lignes seraient recalculées
 function feuille(e, recadrer = true) {
-  $('#biens').inert = mobile.matches && e === 'bas'; /* repliée, la liste est cachée : le clavier ne doit pas s'y perdre */ if (!mobile.matches) return; coinsVus = null; const avant = feuilleEtat; feuilleEtat = e; const p = positions(); panneau.classList.toggle('haut', e === 'haut'); panneau.style.top = p[e] + 'px'; if (e !== 'haut') panneau.scrollTop = 0;
-  poignee.setAttribute('aria-expanded', e === 'haut'); poignee.setAttribute('aria-label', e === 'haut' ? 'Voir la carte' : chosen ? 'Voir toute la fiche' : 'Voir la liste'); majBascule(); document.documentElement.style.setProperty('--sous-carte', innerHeight - (e === 'haut' ? p.mi : p[e]) + 'px');
-  if (st && recadrer && avant !== e && (avant === 'haut') + (e === 'haut') < 2) apply(calm.matches ? 0 : 320);
+  $('#biens').inert = mobile.matches && e === 'bas'; /* repliée, la liste est cachée : le clavier ne doit pas s'y perdre */ if (!mobile.matches) return; coinsVus = null; const avant = bande; feuilleEtat = e; if (e !== 'haut') bande = e; /* tout en haut, le panneau couvre la carte : elle garde son cadrage, rien n'est redessiné pour rien */ const p = positions(); panneau.classList.toggle('haut', e === 'haut'); panneau.style.top = p[e] + 'px'; if (e !== 'haut') panneau.scrollTop = 0;
+  poignee.setAttribute('aria-expanded', e === 'haut'); poignee.setAttribute('aria-label', e === 'haut' ? 'Voir la carte' : chosen ? 'Voir toute la fiche' : 'Voir la liste'); majBascule(); sousCarte(p[bande]);
+  if (st && recadrer && avant !== bande) apply(calm.matches ? 0 : 320);
 }
-function placerFiltres() { if (mobile.matches) $('#filtres-dialogue .corps').append(form); else { if (dialogue.open) dialogue.close(); ancre.after(form); panneau.classList.remove('haut', 'glisse'); panneau.style.top = ''; document.documentElement.style.removeProperty('--sous-carte'); bascule.hidden = true; } }
+function placerFiltres() { if (mobile.matches) $('#filtres-dialogue .corps').append(form); else { if (dialogue.open) dialogue.close(); ancre.after(form); panneau.classList.remove('haut', 'glisse'); panneau.style.top = ''; for (const b of [$('.hourbar'), bascule]) b.style.removeProperty('--sous-carte'); bascule.hidden = true; } }
 function majMobile() {
   const n = [form.projet.value, form.zone.value, form.type.value, form.pieces.value !== '1', form.max.value].filter(Boolean).length; $('#nb-filtres').textContent = n || '';
   $('#ouvrir-filtres').setAttribute('aria-label', n ? `Filtres, ${n} actif${n > 1 ? 's' : ''}` : 'Filtres'); $('#filtres-voir').textContent = shown.length ? `Voir ${shown.length > 1 ? 'les ' + shown.length + ' biens' : 'le bien'}` : 'Aucun bien'; $('#filtres-raz').hidden = !n;
@@ -325,7 +326,7 @@ function majMobile() {
 const ICONES = { liste: '<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r=".6"/><circle cx="4" cy="12" r=".6"/><circle cx="4" cy="18" r=".6"/>', carte: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>', haut: '<path d="M6 15l6-6 6 6"/>' };
 function majBascule() {
   if (!mobile.matches) return; const vers = feuilleEtat === 'haut' ? 'carte' : chosen ? null : 'liste';
-  bascule.hidden = !vers || !!st?.inside; if (!vers) return; bascule.classList.toggle('dessus', vers === 'liste'); document.documentElement.style.setProperty('--bascule', vers === 'liste' ? '3.9rem' : '0px');
+  bascule.hidden = !vers || !!st?.inside; if (!vers) return; bascule.classList.toggle('dessus', vers === 'liste'); $('.hourbar').style.setProperty('--bascule', vers === 'liste' ? '3.9rem' : '0px');
   bascule.querySelector('svg').innerHTML = ICONES[vers]; bascule.querySelector('span').textContent = vers === 'carte' ? 'Voir la carte' : vers === 'haut' ? 'Voir toute la fiche' : 'Voir la liste';
 }
 bascule.addEventListener('click', () => feuille(feuilleEtat === 'haut' ? chosen ? 'mi' : 'bas' : 'haut'));
