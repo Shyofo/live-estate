@@ -29,11 +29,11 @@
       <label>Type<select name="type"><option value="">Tous</option><option value="Appartement">Appartement</option><option value="Maison">Maison</option><option value="Chambre">Chambre</option></select></label>
       <label>Pièces<select name="pieces"><option value="1">Toutes</option><option value="2">2 ou plus</option><option value="3">3 ou plus</option><option value="4">4 ou plus</option><option value="5">5 ou plus</option></select></label>
       <label>Budget maximum<select name="max"></select></label>
-      <label class="tri">Trier par<select id="tri"><option value="">Nouveautés d’abord</option><option value="prix">Prix croissant</option><option value="cher">Prix décroissant</option><option value="surface">Plus grande surface</option><option value="m2">Prix au m² croissant</option></select></label>
     </form>
     <div class="count"><p id="compte" role="status"></p><button id="raz" type="button" hidden>Effacer les filtres</button><button id="ouvrir-filtres" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Filtres<span id="nb-filtres"></span></button></div>
-    <div id="direct"><p id="direct-texte"></p><p id="fraiche" role="status"></p><p id="attente"></p></div>
-    <p class="legende"><span class="vente">À vendre</span><span class="location">À louer</span><span class="approx">Adresse approximative</span></p>
+    <div class="sous-compte"><div id="direct"><p id="direct-texte"></p><p id="fraiche" role="status"></p><p id="attente"></p></div>
+      <p class="legende"><span class="vente">À vendre</span><span class="location">À louer</span><span class="approx">Adresse approximative</span></p>
+      <div class="tri"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M4 15l4 4 4-4M16 19V5M12 9l4-4 4 4"/></svg><select id="tri" aria-label="Trier les annonces de la liste"><option value="">Nouveautés</option><option value="prix">Prix croissant</option><option value="cher">Prix décroissant</option><option value="surface">Surface</option><option value="m2">Prix au m²</option></select></div></div>
     <ul id="biens"></ul>
     <p class="note" id="sources"></p>
   </div>
@@ -64,7 +64,7 @@
 </section>
 <button id="bascule" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span></span></button>
 <dialog id="filtres-dialogue" aria-labelledby="filtres-titre">
-  <div class="tete"><h2 id="filtres-titre">Filtres et tri</h2><button type="button" class="fermer" aria-label="Fermer les filtres"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="tete"><h2 id="filtres-titre">Filtres</h2><button type="button" class="fermer" aria-label="Fermer les filtres"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="corps"></div>
   <div class="pied"><button type="button" id="filtres-raz" class="back">Effacer les filtres</button><button type="button" id="filtres-voir" class="ts-button">Voir les biens</button></div>
 </dialog>

@@ -48,7 +48,7 @@ const BUDGET = { location: [700, 900, 1200, 1500], vente: [200000, 300000, 45000
 function budgets(keep) { const d = form.projet.value; form.max.disabled = !d; form.max.innerHTML = `<option value="">${d ? 'Sans limite' : 'Choisir un projet'}</option>` + (BUDGET[d] || []).map(n => `<option value="${n}">${euro(n)}</option>`).join(''); form.max.value = (BUDGET[d] || []).includes(+keep) ? keep : ''; }
 const TRIS = { prix: (a, b) => a.prix - b.prix, cher: (a, b) => b.prix - a.prix, surface: (a, b) => b.m2 - a.m2, m2: (a, b) => a.prix / a.m2 - b.prix / b.m2 }, tri = $('#tri');
 const trier = () => { if (TRIS[tri.value]) shown = [...shown].sort(TRIS[tri.value]); };
-tri.addEventListener('change', e => { e.stopPropagation(); /* trier ne déplace pas la carte */ if (!tri.value) lister(); else trier(); afficher(); adresse(); });
+tri.addEventListener('change', () => { if (!tri.value) lister(); else trier(); afficher(); adresse(); });
 function lister(move) {
   const f = form; shown = BIENS.filter(l => (!f.zone.value || l.commune === f.zone.value) && (!f.projet.value || l.deal === f.projet.value) && (!f.type.value || l.type === f.type.value) && (+f.pieces.value === 1 || (l.pieces || 0) >= +f.pieces.value) && (!f.max.value || l.prix <= +f.max.value));
   trier(); $('#compte').innerHTML = SUR_LE_WEB && !recu ? 'Chargement des annonces' : shown.length ? `${shown.length}\u00a0${shown.length > 1 ? 'biens' : 'bien'} <small>${surCarte().length} sur la carte</small>` : 'Aucun bien avec ces filtres'; $('#raz').hidden = shown.length === BIENS.length; majMobile();
@@ -70,8 +70,7 @@ function montrer() { st.show(surCarte().map(l => l.id), chosen && st.town.homes[
 function adresse(ouvre) { const p = new URLSearchParams(); for (const k of ['zone', 'projet', 'type', 'max']) if (form[k].value) p.set(k, form[k].value); if (+form.pieces.value > 1) p.set('pieces', form.pieces.value); if (tri.value) p.set('tri', tri.value); if (chosen) p.set('bien', chosen); try { history[ouvre ? 'pushState' : 'replaceState']({ fiche: pile }, '', '?' + p); } catch {} }
 form.addEventListener('submit', e => e.preventDefault());
 form.addEventListener('change', e => { if (e.target.name === 'projet') budgets(form.max.value); if (e.target.name === 'zone') oublier(); lister(true); });
-const sansFiltre = () => { const t = tri.value; form.reset(); tri.value = t; budgets(); }; // l'ordre choisi n'est pas un filtre, il reste
-$('#raz').addEventListener('click', () => { sansFiltre(); lister(true); form.projet[0].focus(); });
+$('#raz').addEventListener('click', () => { form.reset(); budgets(); lister(true); form.projet[0].focus(); });
 $('#biens').addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.style.visibility = 'hidden'; }, true);
 $('#biens').addEventListener('click', e => { const b = e.target.closest('button'); if (b) choisir(b.dataset.id); });
 for (const [n, on] of [['pointerover', true], ['pointerout', false], ['focusin', true], ['focusout', false]]) $('#biens').addEventListener(n, e => { const b = e.target.closest('button'); if (b) tagEls[b.dataset.id]?.classList.toggle('on', on); });
@@ -319,7 +318,7 @@ function visible() { const p = positions(); return [64 / innerHeight, p[bande] /
 function decal() { if (!mobile.matches || !st) return 0; const [h, b] = visible(); return (h + b) / 2 - .5; }
 const sousCarte = y => { for (const b of [$('.hourbar'), bascule]) b.style.setProperty('--sous-carte', innerHeight - y + 'px'); }; // posé seulement là où il sert : sur toute la page, les 500 lignes seraient recalculées
 function feuille(e, recadrer = true) {
-  $('#biens').inert = mobile.matches && e === 'bas'; /* repliée, la liste est cachée : le clavier ne doit pas s'y perdre */ if (!mobile.matches) return; coinsVus = null; const avant = bande; feuilleEtat = e; if (e !== 'haut') bande = e; /* tout en haut, le panneau couvre la carte : elle garde son cadrage, rien n'est redessiné pour rien */ const p = positions(); panneau.classList.toggle('haut', e === 'haut'); panneau.style.top = p[e] + 'px'; if (e !== 'haut') panneau.scrollTop = 0;
+  $('#biens').inert = $('.tri').inert = mobile.matches && e === 'bas'; /* repliée, la liste est cachée : le clavier ne doit pas s'y perdre */ if (!mobile.matches) return; coinsVus = null; const avant = bande; feuilleEtat = e; if (e !== 'haut') bande = e; /* tout en haut, le panneau couvre la carte : elle garde son cadrage, rien n'est redessiné pour rien */ const p = positions(); panneau.classList.toggle('haut', e === 'haut'); panneau.style.top = p[e] + 'px'; if (e !== 'haut') panneau.scrollTop = 0;
   poignee.setAttribute('aria-expanded', e === 'haut'); poignee.setAttribute('aria-label', e === 'haut' ? 'Voir la carte' : chosen ? 'Voir toute la fiche' : 'Voir la liste'); majBascule(); sousCarte(p[bande]);
   if (st && recadrer && avant !== bande) apply(calm.matches ? 0 : 320);
 }
@@ -341,7 +340,7 @@ panneau.addEventListener('click', e => { if (mobile.matches && feuilleEtat === '
 $('#ouvrir-filtres').addEventListener('click', () => dialogue.showModal());
 $('#filtres-voir').addEventListener('click', () => { dialogue.close(); if (chosen) fermer(); feuille('bas'); });
 $('#filtres-dialogue .fermer').addEventListener('click', () => dialogue.close());
-$('#filtres-raz').addEventListener('click', () => { sansFiltre(); lister(true); });
+$('#filtres-raz').addEventListener('click', () => { form.reset(); budgets(); lister(true); });
 dialogue.addEventListener('click', e => { if (e.target === dialogue) dialogue.close(); });
 // glisser le panneau : partout tant qu'il n'est pas tout en haut, puis par la poignée et le compteur
 { let y0 = null, t0 = 0, dy = 0, glisse = false, bloque = false;
