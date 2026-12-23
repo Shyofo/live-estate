@@ -7,6 +7,8 @@ import { estChambre, reunir } from '../src/offres.js';
 const lire = (f, d) => existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : d, A = Object.values(lire('donnees/collecte.json', {})), absents = Object.entries(lire('donnees/veille.json', {}).absents || {}).filter(([, a]) => a.n > 1).map(([i]) => i), TOUS = lire('donnees/biens.json', []), API = TOUS.filter(b => !absents.includes(b.id)), AVANT = lire('donnees/offres.json', {}), MAINTENANT = new Date().toISOString(), DPE = lire('donnees/dpe-ademe.json', []), geo = lire('src/secteur-geo.json'), S = lire('tools/zones.json').secteur;
 const R = Math.PI / 180, place = (lat, lon) => [(lon - S.lon) * 111320 * Math.cos(S.lat * R), (S.lat - lat) * 111132], med = l => { l = [...l].sort((a, b) => a - b); return l.length ? l[l.length >> 1] : null; };
 const contour = f => lire(`tools/${f}.json`).contour.coordinates[0].map(([lon, lat]) => place(lat, lon)), dans = ([x, z], p) => { let o = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > z !== p[j][1] > z && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) o = !o; return o; }, C = { cauderan: contour('cauderan'), bouscat: contour('bouscat') };
+// l'adresse de la page et l'annonce disent « maison » : ils l'emportent sur le reste de la fiche
+for (const a of A) if (/\/(maison|villa)s?\//i.test(a.url) && /maison|villa|[ée]choppe/i.test(a.titre + ' ' + a.texte)) a.type = 'Maison';
 const ecart = {}, dehors = r => { ecart[r] = (ecart[r] || 0) + 1; return false; };
 
 /* --- 1. écarter ce qui n'est pas un logement disponible et lisible --- */
@@ -37,6 +39,11 @@ for (const g of [...dispo, ...ventesFinies]) {
 const ecartes = API.filter(b => /^\W*test\b/i.test(b.titre)).map(b => b.id), fusions = {}, rang = { verifie: 0, probable: 1, approche: 2, defaut: 3 }, parBien = {};
 for (const b of API) if (!ecartes.includes(b.id) && !finis[b.id] && !estChambre(b) && b.pieces) (parBien[[b.deal, b.type, b.prix, b.m2, b.pieces, b.commune].join()] ??= []).push(b);
 for (const g of Object.values(parBien)) { const [a, ...r] = g.sort((x, y) => rang[x.sur] - rang[y.sur] || y.photos.length - x.photos.length), m = r.filter(b => (b.etage == null || a.etage == null || b.etage === a.etage) && (b.sur === 'defaut' || a.x !== null && b.x !== null && Math.hypot(a.x - b.x, a.z - b.z) < 200)); if (m.length) fusions[a.id] = m.map(b => b.id); }
+// même bien saisi deux fois, parfois en maison puis en appartement : même prix, même surface, et le même texte ou les mêmes photos
+const mots = b => b.mots ??= new Set((b.texte || '').toLowerCase().match(/[\p{L}\d]{3,}/gu) || []), vues = b => b.vues ??= new Set(b.photos.map(p => p.split('?')[0].split('/').at(-1)));
+const communs = (a, b) => [...a].filter(x => b.has(x)).length, copie = (a, b) => { const n = Math.min(mots(a).size, mots(b).size); return communs(vues(a), vues(b)) >= 3 || n >= 25 && communs(mots(a), mots(b)) / Math.max(mots(a).size, mots(b).size) >= .85; };
+const pris = new Set(Object.values(fusions).flat()), libres = API.filter(b => !ecartes.includes(b.id) && !finis[b.id] && !pris.has(b.id) && !estChambre(b)).sort((x, y) => rang[x.sur] - rang[y.sur] || y.photos.length - x.photos.length);
+for (const [i, a] of libres.entries()) if (!pris.has(a.id)) for (const b of libres.slice(i + 1)) if (!pris.has(b.id) && a.deal === b.deal && a.prix === b.prix && Math.abs(a.m2 - b.m2) <= 1 && (b.etage == null || a.etage == null || b.etage === a.etage) && copie(a, b)) { fusions[a.id] = [...(fusions[a.id] || []), b.id, ...(fusions[b.id] || [])]; delete fusions[b.id]; pris.add(b.id); }
 for (const id in liens) { const garde = Object.keys(fusions).find(k => fusions[k].includes(id)); if (garde) { liens[garde] = [...(liens[garde] || []), ...liens[id]]; delete liens[id]; } }
 
 /* --- 5. signaux d'alerte : des raisons de vérifier, jamais une accusation --- */

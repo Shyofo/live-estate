@@ -46,9 +46,12 @@ const etage = n => n === 0 ? 'Rez-de-chaussée' : n === 1 ? '1er étage' : n + '
 /* --- filtres et liste --- */
 const BUDGET = { location: [700, 900, 1200, 1500], vente: [200000, 300000, 450000, 600000, 900000] };
 function budgets(keep) { const d = form.projet.value; form.max.disabled = !d; form.max.innerHTML = `<option value="">${d ? 'Sans limite' : 'Choisir un projet'}</option>` + (BUDGET[d] || []).map(n => `<option value="${n}">${euro(n)}</option>`).join(''); form.max.value = (BUDGET[d] || []).includes(+keep) ? keep : ''; }
+const TRIS = { prix: (a, b) => a.prix - b.prix, cher: (a, b) => b.prix - a.prix, surface: (a, b) => b.m2 - a.m2, m2: (a, b) => a.prix / a.m2 - b.prix / b.m2 }, tri = $('#tri');
+const trier = () => { if (TRIS[tri.value]) shown = [...shown].sort(TRIS[tri.value]); };
+tri.addEventListener('change', () => { trier(); afficher(); adresse(); });
 function lister(move) {
   const f = form; shown = BIENS.filter(l => (!f.zone.value || l.commune === f.zone.value) && (!f.projet.value || l.deal === f.projet.value) && (!f.type.value || l.type === f.type.value) && (+f.pieces.value === 1 || (l.pieces || 0) >= +f.pieces.value) && (!f.max.value || l.prix <= +f.max.value));
-  $('#compte').textContent = SUR_LE_WEB && !recu ? 'Chargement des annonces' : shown.length ? shown.length + (shown.length > 1 ? ' biens' : ' bien') : 'Aucun bien avec ces filtres'; $('#raz').hidden = shown.length === BIENS.length; majMobile();
+  trier(); $('#compte').innerHTML = SUR_LE_WEB && !recu ? 'Chargement des annonces' : shown.length ? `${shown.length}\u00a0${shown.length > 1 ? 'biens' : 'bien'} <small>${surCarte().length} sur la carte</small>` : 'Aucun bien avec ces filtres'; $('#raz').hidden = shown.length === BIENS.length; majMobile();
   afficher();
   adresse(); if (!st) return; montrer(); if (move) { cam = accueil(); apply(900); }
 }
@@ -64,7 +67,7 @@ function afficher() {
 const surCarte = () => shown.filter(l => l.sur !== 'defaut');
 function montrer() { st.show(surCarte().map(l => l.id), chosen && st.town.homes[chosen] ? chosen : null); etiquettes(); }
 // une fiche ouverte ajoute une étape à l'historique : le bouton Retour du navigateur la ferme au lieu de quitter le site
-function adresse(ouvre) { const p = new URLSearchParams(); for (const k of ['zone', 'projet', 'type', 'max']) if (form[k].value) p.set(k, form[k].value); if (+form.pieces.value > 1) p.set('pieces', form.pieces.value); if (chosen) p.set('bien', chosen); try { history[ouvre ? 'pushState' : 'replaceState']({ fiche: pile }, '', '?' + p); } catch {} }
+function adresse(ouvre) { const p = new URLSearchParams(); for (const k of ['zone', 'projet', 'type', 'max']) if (form[k].value) p.set(k, form[k].value); if (+form.pieces.value > 1) p.set('pieces', form.pieces.value); if (tri.value) p.set('tri', tri.value); if (chosen) p.set('bien', chosen); try { history[ouvre ? 'pushState' : 'replaceState']({ fiche: pile }, '', '?' + p); } catch {} }
 form.addEventListener('submit', e => e.preventDefault());
 form.addEventListener('change', e => { if (e.target.name === 'projet') budgets(form.max.value); if (e.target.name === 'zone') oublier(); lister(true); });
 $('#raz').addEventListener('click', () => { form.reset(); budgets(); lister(true); form.projet[0].focus(); });
@@ -144,6 +147,7 @@ function placer() {
   for (const { l, p } of pts) {
     const b = tagEls[l.id]; if (!b) continue; const w = euro(l.prix).length * 9 + 38; b.hidden = p.z > 1 || p.x < 10 || p.x > st.w - 10 || p.y < 10 || p.y > st.h;
     const r = [p.x - w / 2 - 3, p.y - 50, p.x + w / 2 + 3, p.y - 8], hit = r[0] < 0 || r[2] > st.w || r[1] < 0 || boxes.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
+    if (hit && boxes.some(q => q.fixe && p.x > q[0] - 9 && p.x < q[2] + 9 && p.y > q[1] - 9 && p.y < q[3] + 9)) b.hidden = true; // rien sous la légende ni sous la barre du soleil
     if (hit && boxes.some(q => q.pour && p.x > q[0] - 11 && p.x < q[2] + 11 && p.y > q[1] - 11 && p.y < q[3] + 11)) b.hidden = true; // un point ne recouvre pas un grand nom, il revient en approchant
     b.classList.toggle('dot', !!hit); if (!hit) boxes.push(r); else if (!b.hidden) points.push([p.x - 11, p.y - 11, p.x + 11, p.y + 11]); b.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,${hit ? '-50%' : 'calc(-100% - 14px)'})`;
   }
@@ -169,7 +173,7 @@ function diriger(o) {
   o.pts = L < 40 ? [] : [1, .9, .8, .7, .6, .5, .42, .35].map(f => new Vector3(c.x + u * L * f, 6, c.z + w * L * f)); o.vers = new Vector3(u, 0, w).multiplyScalar(Math.max(12, cam.dist * .04)); if (o.el.lastChild.data !== t) o.el.lastChild.data = t;
 }
 let coinsVus = null, bas = 0; // mesurés une fois par taille d'écran, pas à chaque image
-function coins() { if (coinsVus) return [...coinsVus]; const hb = $('.hourbar'); bas = hb.offsetParent ? hb.offsetTop : mobile.matches ? Math.min(st.h, visible()[1] * innerHeight) - 8 : st.h; /* au téléphone, la carte visible s'arrête au panneau */ const p = $('.map .situation'), c = $('.controls'); return [...coinsVus = [p.offsetWidth ? [0, 0, p.offsetLeft + p.offsetWidth + 6, p.offsetTop + p.offsetHeight + 6] : [0, 0, st.w, 64], [c.offsetLeft - 8, 0, st.w, c.offsetTop + c.offsetHeight + 6]]]; }
+function coins() { if (coinsVus) return [...coinsVus]; const hb = $('.hourbar'); bas = hb.offsetParent ? hb.offsetTop : mobile.matches ? Math.min(st.h, visible()[1] * innerHeight) - 8 : st.h; /* au téléphone, la carte visible s'arrête au panneau */ const p = $('.map .situation'), c = $('.controls'); return [...coinsVus = [p.offsetWidth ? [0, 0, p.offsetLeft + p.offsetWidth + 6, p.offsetTop + p.offsetHeight + 6] : [0, 0, st.w, 64], [c.offsetLeft - 8, 0, st.w, c.offsetTop + c.offsetHeight + 6], ...['.map > .legende', '.hourbar'].map(s => $(s)).filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(), o = map.getBoundingClientRect(); return Object.assign([r.left - o.left - 6, r.top - o.top - 6, r.right - o.left + 6, r.bottom - o.top + 6], { fixe: true }); })]]; }
 const rang = o => o.k === 'secteur' || o.k === 'cible' || o.dec && cam.dist <= o.max && cam.dist > 400 ? 0 : o.k === 'rue' ? 1 : o.dir ? 3 : 2;
 // noms qui passent avant les prix : les communes vues de loin, sinon un lieu et deux rues proches sur petit écran
 function reserver() {
@@ -285,6 +289,7 @@ function actualiser(d) {
   return bilan;
 }
 const moment = d => { const t = new Date(d), h = t.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', ' h '); return t.toDateString() === new Date().toDateString() ? `à ${h}` : `le ${t.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} à ${h}`; };
+let arrivees; const premieres = new Promise(r => { arrivees = r; }); // premières annonces affichées, ou échec
 function direct() {
   const p = $('#direct'), q = $('#direct-texte'), f = $('#fraiche'); if (!/^https?:$/.test(location.protocol)) { p.className = 'note'; q.textContent = PLUS.releve ? `Relevé du ${new Date(PLUS.releve).toLocaleDateString('fr-FR')}. Lance Survol en direct pour suivre les annonces.` : ''; return; }
   let version = null, dernier = null, chargement = false, suite = false; const s = (n, t, v = t + 's') => n ? `${n} ${n > 1 ? v : t}` : '';
@@ -298,7 +303,7 @@ function direct() {
     let tag = null, enCours = false, fait = 0; const demander = async () => {
       if (enCours || document.hidden && recu) return; enCours = true; let attente = 3e5;
       try { const r = await fetch('/api/biens', { cache: 'no-cache' }); if (!r.ok) throw Error(r.status); const t = r.headers.get('etag'), d = await r.json(); dernier = d.etat; if (!tag || t !== tag) { const premiere = !recu, b = actualiser(d); tag = t; const n = annonce(b); if (premiere) { if (ask && !chosen) choisir(ask, false); } else if (n) f.textContent = `${n} ${moment(Date.now())}`; } montre(true); attendues(); }
-      catch (e) { console.warn('Mise à jour impossible', e); attente = 3e4; dernier ? montre(false) : (q.textContent = 'Chargement des annonces…'); } finally { enCours = false; fait = Date.now(); clearTimeout(minuteur); minuteur = setTimeout(demander, attente); }
+      catch (e) { console.warn('Mise à jour impossible', e); attente = 3e4; dernier ? montre(false) : (q.textContent = 'Chargement des annonces…'); } finally { arrivees(); enCours = false; fait = Date.now(); clearTimeout(minuteur); minuteur = setTimeout(demander, attente); }
     }; let minuteur; document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - fait > 6e4) demander(); }); demander(); return;
   }
   const flux = new EventSource('/api/flux'); flux.onmessage = e => { dernier = JSON.parse(e.data); montre(true); attendues(); if (dernier.version !== version) charger(); }; flux.onerror = () => montre(false);
@@ -313,7 +318,7 @@ function visible() { const p = positions(); return [64 / innerHeight, p[bande] /
 function decal() { if (!mobile.matches || !st) return 0; const [h, b] = visible(); return (h + b) / 2 - .5; }
 const sousCarte = y => { for (const b of [$('.hourbar'), bascule]) b.style.setProperty('--sous-carte', innerHeight - y + 'px'); }; // posé seulement là où il sert : sur toute la page, les 500 lignes seraient recalculées
 function feuille(e, recadrer = true) {
-  $('#biens').inert = mobile.matches && e === 'bas'; /* repliée, la liste est cachée : le clavier ne doit pas s'y perdre */ if (!mobile.matches) return; coinsVus = null; const avant = bande; feuilleEtat = e; if (e !== 'haut') bande = e; /* tout en haut, le panneau couvre la carte : elle garde son cadrage, rien n'est redessiné pour rien */ const p = positions(); panneau.classList.toggle('haut', e === 'haut'); panneau.style.top = p[e] + 'px'; if (e !== 'haut') panneau.scrollTop = 0;
+  $('#biens').inert = $('.tri').inert = mobile.matches && e === 'bas'; /* repliée, la liste est cachée : le clavier ne doit pas s'y perdre */ if (!mobile.matches) return; coinsVus = null; const avant = bande; feuilleEtat = e; if (e !== 'haut') bande = e; /* tout en haut, le panneau couvre la carte : elle garde son cadrage, rien n'est redessiné pour rien */ const p = positions(); panneau.classList.toggle('haut', e === 'haut'); panneau.style.top = p[e] + 'px'; if (e !== 'haut') panneau.scrollTop = 0;
   poignee.setAttribute('aria-expanded', e === 'haut'); poignee.setAttribute('aria-label', e === 'haut' ? 'Voir la carte' : chosen ? 'Voir toute la fiche' : 'Voir la liste'); majBascule(); sousCarte(p[bande]);
   if (st && recadrer && avant !== bande) apply(calm.matches ? 0 : 320);
 }
@@ -359,8 +364,9 @@ placerFiltres(); feuille('bas', false); document.fonts?.ready.then(() => { if (m
 
 /* --- départ --- */
 if (url.get('projet')) form.projet.value = url.get('projet'); for (const k of ['zone', 'type', 'pieces']) if (url.get(k)) { form[k].value = url.get(k); if (form[k].selectedIndex < 0) form[k].selectedIndex = 0; }
-budgets(url.get('max')); const ask = url.get('bien'); lister(); etat(); situer(44.855, 14.07); if (SUR_LE_WEB) direct();
-document.fonts.load('600 20px Figtree').catch(() => {}).then(() => requestAnimationFrame(() => setTimeout(() => {
+tri.value = url.get('tri') || ''; if (tri.selectedIndex < 0) tri.selectedIndex = 0; budgets(url.get('max')); const ask = url.get('bien'); lister(); etat(); situer(44.855, 14.07); if (SUR_LE_WEB) direct();
+// construire la 3D bloque la page : la liste passe d'abord, sans attendre plus de trois secondes
+Promise.all([document.fonts.load('600 20px Figtree').catch(() => {}), SUR_LE_WEB && Promise.race([premieres, new Promise(r => setTimeout(r, 3000))])]).then(() => requestAnimationFrame(() => setTimeout(() => {
   try { st = createStage(canvas, { ville: () => buildQuartier(geo, BIENS, { leger: innerWidth < 760 }), shadow: innerWidth < 760 ? 2048 : 4096, onSky: (a, b) => { map.style.setProperty('--sky', a); map.style.setProperty('--sky-low', b); } }); }
   catch (e) { console.error(e); map.classList.add('indoors'); $('.controls').hidden = true; $('.hourbar').hidden = true; $('#sans3d').hidden = false; if (ask) choisir(ask); if (!SUR_LE_WEB) direct(); return; }
   st.after.push(placer); st.setHour(+hour.value); st.size(map.clientWidth, map.clientHeight); cam = HOME(); poserReperes(); st.set(st.orbit(cam)); gestes(); lister(); if (ask) choisir(ask, false); document.documentElement.classList.add('has-3d'); if (!SUR_LE_WEB) direct();
