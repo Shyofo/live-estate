@@ -1,0 +1,7 @@
+// Arbres, parcs et piscines de la métropole (données publiques), par quatre grandes cases l'une après l'autre pour ménager le service.
+import { a, ecrire, LAT, LON, KX, KZ, communes } from './terrain.mjs';
+const P = communes().flatMap(c => c.p.flat()), X = P.map(p => p[0]), Z = P.map(p => p[1]), min = l => l.reduce((m, v) => Math.min(m, v)), max = l => l.reduce((m, v) => Math.max(m, v)), x0 = min(X), x1 = max(X), z0 = min(Z), z1 = max(Z), N = 3;
+for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const f = `osm_${i}_${j}`; if (a(f)) continue;
+  const bb = [LAT - (z0 + (j + 1) * (z1 - z0) / N) / KZ, LON + (x0 + i * (x1 - x0) / N) / KX, LAT - (z0 + j * (z1 - z0) / N) / KZ, LON + (x0 + (i + 1) * (x1 - x0) / N) / KX].map(v => v.toFixed(6)).join(','), q = `[out:json][timeout:120];(node["natural"="tree"](${bb});way["leisure"~"^(swimming_pool|park|garden|pitch|track)$"](${bb});way["landuse"="grass"](${bb}););out geom;`;
+  for (let k = 1; ; k++) { try { const r = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: new URLSearchParams({ data: q }), headers: { 'User-Agent': 'projet-carte-local/0.1' }, signal: AbortSignal.timeout(150000) }); if (!r.ok) throw Error(r.status); const e = (await r.json()).elements; ecrire(f, e); console.log(f, e.length); break; } catch (e) { console.log(f, 'essai', k, e.message); if (k === 6) throw e; await new Promise(r => setTimeout(r, k * 12000)); } } await new Promise(r => setTimeout(r, 3000)); }
+console.log('arbres terminés');

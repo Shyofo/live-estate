@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>On se pose, l'immobilier à Bordeaux d'un coup d'œil</title>
+<link rel="icon" href="logo/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500&family=Gabarito:wght@500;600&display=swap">
+<style>
+:root{--nuit:#14232e;--texte:#465a68;--rouge:#d6370d;--rouge-fonce:#b92c07;--bleu:#2f5be0;--ligne:#d5e2ec;--titre:Gabarito,sans-serif}
+*{box-sizing:border-box;margin:0}
+body{font:400 17px/1.5 Figtree,sans-serif;color:var(--nuit);background:#f3f9fe;-webkit-font-smoothing:antialiased}
+::selection{background:#ffd3c5}
+a{color:inherit;text-decoration:none}button,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--bleu);outline-offset:3px}
+.page{--g:max(5.5%,(100% - 1440px)/2);position:relative;isolation:isolate;height:100svh;min-height:700px;max-height:1000px;overflow:hidden;background:radial-gradient(ellipse at 6% 12%,#fffefa 0%,#f7fbff 40%,#ddeefb 100%)}
+.page::after{content:"";position:absolute;z-index:2;inset:auto 0 0;height:130px;background:linear-gradient(#f3f9fe00,#f3f9fe);pointer-events:none}
+header{position:relative;z-index:5;height:88px;background:#fff;border-bottom:1px solid var(--ligne);padding:0 max(5.5%,(100% - 1580px)/2);display:flex;align-items:center;justify-content:space-between}
+header img{display:block;height:44px;width:auto}
+nav{display:flex;align-items:center;gap:38px;font:500 18px var(--titre)}
+nav a:not(.b){padding:11px 12px;margin:0 -12px}nav a:not(.b):hover{color:var(--rouge)}
+.b{background:var(--nuit);color:#fff;border-radius:26px;padding:13px 24px;transition:background .2s}.b:hover{background:#25404f}
+.texte{position:relative;z-index:3;margin-left:var(--g);width:min(44%,525px);padding-top:clamp(22px,5.6vh,58px);pointer-events:none}
+.texte>form{pointer-events:auto}
+.badge{display:inline-flex;align-items:center;gap:8px;margin-bottom:18px;padding:0 15px 0 11px;background:#fff;border:1px solid var(--ligne);border-radius:20px;font:500 16px/36px var(--titre);pointer-events:none}.badge svg{width:19px;height:19px;color:var(--rouge)}
+h1{font:600 clamp(54px,5.2vw,78px)/.98 var(--titre);letter-spacing:-.032em;pointer-events:none}
+h1 span{display:block}h1 em{display:block;white-space:nowrap;font-style:normal;color:var(--rouge)}
+@supports(background-clip:text){h1 em{width:fit-content;padding:0 .04em .14em 0;margin-bottom:-.14em;background:linear-gradient(100deg,#c62a06 8%,#e0420f 50%,#f2641c);background-clip:text;color:transparent}h1 em::selection{color:var(--rouge)}}
+@media(forced-colors:active){h1 em{background:none;color:CanvasText}form,.go,.b,#etiquette,#lieux li{border:1px solid ButtonText!important}.projet input:checked+span{forced-color-adjust:none;background:Highlight!important;color:HighlightText!important}}
+.texte>p{margin:20px 0 26px;font-size:clamp(18px,1.4vw,21px);line-height:1.45;color:var(--texte);max-width:25em;text-wrap:balance;pointer-events:none}
+form{width:100%;background:#fff;border-radius:30px;padding:13px;box-shadow:0 2px 4px #2340601a,0 26px 64px #2340603d}
+.projet{display:grid;grid-template-columns:1fr 1fr;background:#eaf3fa;border:0;border-radius:19px;padding:4px}
+.projet label{position:relative;text-align:center;font:500 18px/48px var(--titre);cursor:pointer}
+.projet input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.projet span{display:block;border-radius:15px;transition:background .2s,color .2s}
+.projet input:checked+span{background:var(--nuit);color:#fff}.projet input:focus-visible+span{outline:3px solid var(--bleu);outline-offset:2px}
+.ligne{display:grid;grid-template-columns:1fr 1.1fr auto;gap:0;align-items:center;padding-top:12px}
+/* Le menu occupe toute la case, libellé compris : on peut cliquer partout. */
+.champ{--c:14px;position:relative}.champ+.champ{border-left:1px solid var(--ligne)}
+.champ label{position:absolute;z-index:1;left:var(--c);top:7px;font-size:14px;line-height:1.2;color:var(--texte);pointer-events:none}
+.champ select{appearance:none;display:block;width:calc(100% - 8px);height:62px;margin:0 4px;border:0;border-radius:15px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' width='11' height='7.3'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23465a68' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right calc(var(--c) - 4px) top 35px/11px;font:500 19px/32px var(--titre);padding:24px calc(var(--c) + 12px) 6px calc(var(--c) - 4px);cursor:pointer;text-overflow:ellipsis;transition:background-color .2s}
+.champ select:focus,.champ select:open{background-color:#eaf3fa}@media(hover:hover){.champ select:hover{background-color:#f1f7fc}.champ select:focus:hover{background-color:#eaf3fa}}
+/* Contour réservé au clavier : la souris n'affiche que le fond clair. */
+.champ :focus-visible{outline:2px solid var(--nuit);outline-offset:-2px}[data-souris] .champ :focus-visible{outline:0}
+/* Liste ouverte habillée là où le navigateur le permet ; ailleurs et au doigt, celle de l'appareil. */
+@supports(appearance:base-select){@media(hover:hover) and (pointer:fine){
+.champ select,.champ ::picker(select){appearance:base-select}
+.champ select{display:flex;background-image:none;align-items:center;gap:6px;padding-right:calc(var(--c) - 4px);white-space:nowrap;overflow:hidden}
+.champ select::picker-icon{content:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' width='11' height='7.3'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23465a68' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");line-height:1;margin-left:auto;transition:rotate .25s cubic-bezier(.16,1,.3,1)}.champ select:open::picker-icon{rotate:180deg}
+.champ ::picker(select){width:max(anchor-size(self-inline),210px);min-width:0;min-height:90px;max-height:stretch;position-try-fallbacks:none;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#b9cddc transparent;margin:7px 0;padding:6px;border:0;border-radius:21px;background:#fff;box-shadow:0 1px 3px #23406026,0 18px 48px #23406047;opacity:0;translate:0 -6px;transition:opacity .16s,translate .22s cubic-bezier(.16,1,.3,1),display .22s allow-discrete,overlay .22s allow-discrete}
+.champ select:open::picker(select){opacity:1;translate:0}@media(min-width:860px){#max:open::picker(select){display:grid;grid-template-rows:repeat(3,auto);grid-auto-flow:column;grid-auto-columns:max-content;gap:0 4px;width:max-content}}@starting-style{.champ select:open::picker(select){opacity:0;translate:0 -6px}}
+.champ option{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:35px;padding:0 13px;border-radius:14px;font:500 18px/1.2 var(--titre);cursor:pointer}
+.champ option:hover,.champ option:focus{background:#eaf3fa}.champ option::checkmark{order:1;content:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' width='16' height='16'%3E%3Cpath d='M3 8.500l3.500 3.500L13 4.500' fill='none' stroke='%23d6370d' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");line-height:0}
+}}
+.go{border:0;background:var(--rouge);color:#fff;border-radius:18px;font:600 20px/62px var(--titre);padding:0 28px;cursor:pointer;transition:background .2s}.go:hover{background:var(--rouge-fonce)}
+@media(min-width:860px){.ligne{grid-template-columns:auto 1fr auto}.champ:first-child select{min-width:151px}.go{min-width:173px;padding:0 10px;white-space:nowrap}}
+#monde{position:absolute;inset:0;z-index:1;container-type:size;--m:max(5.5cqw,(100cqw - 1440px)/2);--r:min((100cqw - 2*var(--m))*.305,50cqh);--px:calc(100cqw - var(--m) - .97*var(--r));--py:calc(clamp(272px,38.5cqh,365px) + .9*var(--r))}
+/* Image fixe : même cadrage que la 3D (voir cadrer() dans planete.js). Elle reste si la 3D ne démarre pas. */
+.affiche{position:absolute;width:calc(3*var(--r));height:calc(3*var(--r));left:calc(var(--px) - 1.5*var(--r));top:calc(var(--py) - 1.5*var(--r));max-width:none}
+#monde[data-pret] .affiche{visibility:hidden;transition:visibility 0s .5s}
+#monde canvas{opacity:0}#monde[data-pret] canvas{opacity:1;transition:opacity .4s}
+.invite{visibility:hidden}#monde[data-pret]~.invite{visibility:visible}
+#monde canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y}#monde.saisi canvas{cursor:grabbing}
+#etiquette{position:absolute;left:0;top:0;z-index:2;background:#fff;border-radius:16px 16px 16px 5px;padding:10px 16px 11px;line-height:1.3;font-size:15px;white-space:nowrap;color:var(--texte);box-shadow:0 1px 2px #2340601f,0 12px 30px #23406033;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+#etiquette[data-vu="1"]{opacity:1;visibility:visible}
+#etiquette b{display:block;font:600 21px/1.25 var(--titre);color:var(--rouge)}#etiquette[data-deal="location"] b{color:var(--bleu)}#etiquette[data-deal="lieu"] b{color:var(--nuit)}
+#lieux{list-style:none;padding:0;pointer-events:none}#lieux li{position:absolute;left:0;top:0;z-index:1;padding:0 13px;border-radius:17px;background:var(--nuit);color:#fff;font:500 16px/34px var(--titre);white-space:nowrap;box-shadow:0 6px 16px #14232e40;opacity:0;transition:opacity .25s}#monde[data-pret] #lieux li[data-vu="1"]{opacity:1;transition:opacity .45s .2s}
+.brume{position:absolute;z-index:2;inset:auto -6% -70px 30%;height:210px;pointer-events:none;filter:blur(18px)}
+.brume i{position:absolute;border-radius:50%;background:radial-gradient(ellipse at 45% 35%,#fff 30%,#f4faff 60%,transparent 78%)}
+.brume i:nth-child(1){width:34%;height:170px;left:0;bottom:-10px}.brume i:nth-child(2){width:30%;height:140px;left:25%;bottom:-34px}.brume i:nth-child(3){width:32%;height:150px;left:47%;bottom:-30px}.brume i:nth-child(4){width:34%;height:210px;right:-3%;bottom:0}
+.invite{position:absolute;z-index:3;right:calc(var(--g) - 24px);top:33%;color:#54728a;font:500 16px/1.3 var(--titre);text-align:right;pointer-events:none}
+.invite svg{display:block;width:78px;margin:8px 0 0 auto}
+
+.uni{white-space:nowrap}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* écrans hauts : le bloc descend pour équilibrer le vide au-dessus et au-dessous */
+@media(min-height:781px) and (min-width:1181px){.texte{padding-top:clamp(44px,40vh - 269px,131px)}}
+@media(max-height:780px) and (min-width:860px){.texte{padding-top:22px}.badge{margin-bottom:12px}h1{font-size:clamp(50px,4.6vw,62px)}.texte>p{margin:16px 0 20px}}
+/* Portables à écran bas : tout le hero tient sans défiler. */
+@media(max-height:699px) and (min-width:1040px){.page{min-height:600px}.texte{padding-top:16px}.badge{margin-bottom:8px}h1{font-size:50px}.texte>p{margin:12px 0 16px}}@media(max-height:699px) and (max-width:1340px){.invite{display:none}}
+@media(max-width:1180px) and (min-width:860px){form{padding:11px}.champ{--c:10px}.champ select{font-size:17px}.go{font-size:18px;padding:0 10px;min-width:152px}.champ:first-child select{min-width:126px}.champ label{white-space:nowrap}}
+@media(max-width:1000px) and (min-width:860px){.ligne{grid-template-columns:1fr 1fr}.go{grid-column:1/-1;margin-top:4px}}
+@media(max-width:1180px) and (min-width:860px){.texte>p{max-width:20em}nav{gap:24px}.invite{display:none}}
+@media(max-width:859px){
+.page{height:auto;max-height:none;min-height:0;padding-bottom:0}
+header{height:70px;padding:0 20px}header img{height:34px}nav a:not(.b){display:none}.b{padding:11px 18px;font-size:16px}
+.texte{width:auto;margin:0 20px;padding-top:22px}.badge{margin-bottom:14px}h1{font-size:clamp(42px,13.4vw,80px)}.texte>p{margin:16px 0 22px}
+form{width:100%}.ligne{grid-template-columns:1fr 1fr}.go{grid-column:1/-1;margin-top:5px}
+#monde{position:relative;inset:auto;height:535px;overflow:hidden}.affiche{--r:min(56cqw,290px);--px:50cqw;--py:calc(212px + .9*var(--r))}.invite{display:none}
+.brume{inset:auto -20% -35px -20%;height:150px}
+.page::after{height:96px;background:linear-gradient(#f3f9fe00,#f3f9fe 88%)}}
+@media(max-width:379px){header{padding:0 16px}header img{height:8.4vw}.b{padding:10px 14px;font-size:15px}.champ{--c:10px}.champ label{font-size:13px;white-space:nowrap}.champ select{font-size:17px;padding-right:20px}.ligne{grid-template-columns:minmax(135px,1fr) 1fr}}
+/* Sur la carte en ce moment */
+#biens{--g:max(5.5%,(100% - 1440px)/2);padding:84px var(--g) 104px}
+.entete{display:flex;align-items:center;justify-content:space-between;gap:20px 32px;margin-bottom:34px}
+h2{font:600 clamp(36px,3.5vw,52px)/1.04 var(--titre);letter-spacing:-.028em;text-wrap:balance}
+.vitrine{flex:none;min-width:290px;background:#e0edf7}
+.cartes{list-style:none;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:42px 26px}
+.cartes a{display:block;border-radius:22px;outline-offset:6px}
+.photo{position:relative;aspect-ratio:4/3;margin-bottom:15px;border-radius:22px;overflow:hidden;background:#e0edf7}.photo::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #14232e1a}
+.photo img{display:block;width:100%;height:100%;object-fit:cover;transition:scale .5s cubic-bezier(.16,1,.3,1)}
+.photo em{position:absolute;z-index:1;left:12px;top:12px;padding:0 13px;border-radius:17px;background:#fff;font:500 15px/32px var(--titre)}
+.cartes strong{display:block;font:600 23px/1.25 var(--titre);letter-spacing:-.01em}.cartes small{font:500 17px/1 var(--titre);letter-spacing:0}
+.cartes a>span{display:block;color:var(--texte)}.cartes .nom{color:var(--nuit);font:500 18px/1.45 var(--titre)}
+.cartes .ou{display:flex;gap:9px}.ou i{flex:none;width:12px;height:12px;margin-top:7px;border:3px solid var(--rouge);border-radius:50%;background:var(--rouge)}.ou i.location{border-color:var(--bleu);background:var(--bleu)}.ou i.approche{background:none}
+@media(hover:hover){.cartes a:hover img{scale:1.035}.cartes a:hover .nom{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}}
+.attente i{display:block;height:17px;margin-top:10px;border-radius:9px;background:#e0edf7}.attente i:nth-of-type(1){width:46%;height:23px}.attente i:nth-of-type(2){width:62%}.attente i:nth-of-type(3){width:30%}.attente i:nth-of-type(4){width:44%}.attente i:nth-of-type(5){width:78%}
+.suite{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px 32px;margin-top:46px;color:var(--texte)}.suite .b{font:500 18px/1.4 var(--titre)}
+.panne{padding:28px 30px;border-radius:22px;background:#fff;color:var(--texte)}.panne button{margin-left:10px;padding:10px 18px;border:0;border-radius:22px;background:#e0edf7;color:var(--nuit);font:500 16px var(--titre);cursor:pointer}
+@media(max-width:1180px) and (min-width:860px){.cartes{grid-template-columns:repeat(3,minmax(0,1fr))}.cartes li:nth-child(n+7){display:none}}
+@media(max-width:859px){#biens{padding:52px 20px 68px}.entete{display:block;margin-bottom:22px}h2{font-size:clamp(33px,9.4vw,46px)}.vitrine{margin-top:18px;min-width:0}
+.cartes{display:flex;gap:16px;margin:0 -20px;padding:6px 20px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 20px;scrollbar-width:none}.cartes li{flex:0 0 min(290px,78vw);scroll-snap-align:start}.suite{margin-top:28px}.suite .b{padding:13px 24px}}
+@media(forced-colors:active){.vitrine,.photo em,.panne button{border:1px solid ButtonText}.ou i{forced-color-adjust:none}}
+/* La vue par la fenêtre : film tourné dans notre carte (film/tourner.cjs), lancé par fenetre.js quand il est à l'écran. */
+#vue{--g:max(5.5%,(100% - 1440px)/2);display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:32px 6%;align-items:center;padding:20px var(--g) 128px}
+.dire dl{margin:0 0 28px;border-top:1px solid var(--ligne)}.dire dl div{display:grid;grid-template-columns:7em 1fr;gap:0 12px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--ligne)}.dire dt{white-space:nowrap;font:500 18px/1.4 var(--titre)}.dire dd{color:var(--texte)}
+.dire p{margin:16px 0 24px;font-size:19px;color:var(--texte);text-wrap:pretty}.dire .b{display:inline-block;font:500 18px/1.4 var(--titre)}
+.film{position:relative;border-radius:28px;overflow:hidden;align-self:stretch;background:#cfe3f1;box-shadow:0 1px 3px #23406026,0 18px 44px #2340602b}
+.film video{display:block;width:100%;height:100%;min-height:100%;aspect-ratio:1.6;object-fit:cover}
+.film button{position:absolute;right:18px;bottom:18px;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border:0;border-radius:22px;background:#fffffff0;box-shadow:0 1px 2px #14232e2e,0 6px 18px #14232e33;font:500 16px var(--titre);cursor:pointer}.film button:hover{background:#fff}.film button[hidden]{display:none}
+.film svg{width:16px;height:16px}
+.dire .precise{display:flex;gap:9px;margin:24px 0 0;font-size:15px}.precise svg{flex:none;width:18px;height:18px;margin-top:2px;color:#6b8090}
+@media(max-width:859px){#vue{display:flex;flex-direction:column;align-items:stretch;gap:28px;padding:0 20px 80px}.dire{display:contents}.dire h2{order:-2}.dire p:not(.precise){order:-1;margin:-14px 0 0}.dire dl{margin:0}.dire .b{align-self:flex-start}.dire .precise{order:1;margin:-10px 0 0}.film{border-radius:22px}.film button{right:12px;bottom:12px}}
+@media(max-width:859px){.film video{height:auto;min-height:0}}
+@media(max-width:559px){.film video{aspect-ratio:1}}
+@media(forced-colors:active){.film button{border:1px solid ButtonText}}
+/* Questions fréquentes : <details> natif, marche sans JavaScript. */
+#questions{--g:max(5.5%,(100% - 1440px)/2);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.75fr);gap:32px 6%;align-items:start;padding:20px var(--g) 128px}
+.faq{border-top:1px solid var(--ligne)}.faq details{border-bottom:1px solid var(--ligne)}
+.faq summary{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:23px 0;font:500 clamp(20px,1.55vw,23px)/1.3 var(--titre);cursor:pointer;list-style:none;border-radius:10px;transition:color .2s}.faq summary::-webkit-details-marker{display:none}
+.faq summary svg{flex:none;width:40px;height:40px;padding:12px;border-radius:50%;background:#e0edf7;transition:rotate .3s cubic-bezier(.16,1,.3,1),background .2s,color .2s}.faq [open] summary svg{rotate:45deg;background:var(--nuit);color:#fff}
+.faq p{max-width:39em;padding:0 64px 26px 0;font-size:18px;line-height:1.55;color:var(--texte);text-wrap:pretty}.faq p+p{margin-top:-14px}
+.faq .ou{display:inline-block;margin:0 5px 0 2px;vertical-align:-1px}.faq .ou i{display:inline-block;margin:0}
+@media(hover:hover){.faq summary:hover{color:var(--rouge)}}
+@media(prefers-reduced-motion:no-preference){.faq{interpolate-size:allow-keywords}.faq details::details-content{block-size:0;overflow:clip;transition:block-size .32s cubic-bezier(.16,1,.3,1),content-visibility .32s allow-discrete}.faq details[open]::details-content{block-size:auto}}
+@media(max-width:859px){#questions{display:block;padding:4px 20px 80px}#questions h2{margin-bottom:22px}.faq summary{gap:16px;padding:18px 0}.faq p{padding-right:0;font-size:17px}}
+@media(forced-colors:active){.faq summary svg{border:1px solid ButtonText}}
+/* Pied de page */
+.pied{--g:max(5.5%,(100% - 1440px)/2);padding:24px var(--g);background:var(--nuit);color:#fff}
+.pied :focus-visible{outline-color:#fff}.pied ::selection{background:var(--rouge);color:#fff}
+.haut{display:flex;align-items:center;justify-content:space-between;gap:20px 40px}
+.pied .marque{flex:none;border-radius:8px}.pied img{display:block;width:190px;height:auto}
+.pied nav{justify-content:flex-end;gap:34px;font:500 17px var(--titre)}.pied nav a:not(.b){margin:0;padding:10px 0;border-radius:6px;white-space:nowrap}
+.pied nav a:not(.b):hover{color:#fff;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
+@media(max-width:859px){.pied{padding:28px 20px 22px}.haut{display:block}.pied img{width:170px}.pied nav{flex-wrap:wrap;justify-content:flex-start;gap:0 26px;margin-top:14px}.pied nav a:not(.b){display:block}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.champ ::picker(select){transition:none!important}.champ select::picker-icon{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="page" id="haut">
+  <header>
+    <a href="./" aria-label="On se pose, accueil"><img src="logo/logo-menu.svg" alt="On se pose" width="1240" height="219"></a>
+    <nav aria-label="Principal"><a href="/carte.html?projet=vente">Acheter</a><a href="/carte.html?projet=location">Louer</a><a class="b" href="/carte.html">Voir la carte</a></nav>
+  </header>
+  <main>
+    <section class="texte">
+      <div class="badge"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M10 2.200l6.800 3.900v7.800L10 17.800l-6.800-3.900V6.100zM3.200 6.100L10 10l6.800-3.900M10 10v7.800"/></svg>Carte 3D interactive</div>
+      <h1>L’immobilier <span>à Bordeaux</span> <em>d’un coup d’œil</em></h1>
+      <p>Les annonces de Bordeaux et ses environs, réunies sur une seule carte. <span class="uni">Explorez-les</span> en&nbsp;3D, rue par rue.</p>
+      <form action="/carte.html" method="get" role="search" aria-label="Chercher un logement">
+        <fieldset class="projet"><legend class="sr">Projet</legend><label><input type="radio" name="projet" value="vente" checked><span>Acheter</span></label><label><input type="radio" name="projet" value="location"><span>Louer</span></label></fieldset>
+        <div class="ligne">
+          <div class="champ"><label for="type">Type de bien</label><select id="type" name="type"><option value="">Tous</option><option>Appartement</option><option>Maison</option></select></div>
+          <div class="champ"><label for="max">Budget maximum</label><select id="max" name="max"></select></div>
+          <button class="go">Chercher</button>
+        </div>
+      </form>
+    </section>
+    <section id="monde" aria-label="Planète en 3D faite de vrais morceaux de Bordeaux, Le Bouscat, Bruges et Mérignac">
+      <img class="affiche" src="affiche-1400.webp" srcset="affiche-800.webp 800w, affiche-1400.webp 1400w" sizes="(max-width: 859px) 168vw, min(82vw, 1318px)" width="1400" height="1400" alt="" fetchpriority="high">
+      <canvas aria-hidden="true"></canvas>
+      <a id="etiquette" href="/carte.html" data-vu="0"><b></b><span></span></a>
+      <ul id="lieux"><li>Bordeaux centre</li><li>La Bastide</li><li>Le Bouscat</li><li>Bruges</li><li>Mérignac</li><li>Bassins à flot</li></ul>
+    </section>
+    <div class="brume" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="invite" aria-hidden="true">Faites tourner<br>la ville<svg viewBox="0 0 78 74" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M70 6C66 36 44 58 10 62M22 50L9 62l15 8"/></svg></div>
+  </main>
+</div>
+<section id="biens" aria-labelledby="t-biens">
+  <div class="entete">
+    <h2 id="t-biens">Sur la carte en&nbsp;ce&nbsp;moment</h2>
+    <fieldset class="projet vitrine"><legend class="sr">Annonces affichées</legend><label><input type="radio" name="vitrine" value="vente" checked><span>À vendre</span></label><label><input type="radio" name="vitrine" value="location"><span>À louer</span></label></fieldset>
+  </div>
+  <ul class="cartes" aria-busy="true"><li class="attente"><div class="photo"></div><i></i><i></i><i></i><i></i><i></i></li><li class="attente"><div class="photo"></div><i></i><i></i><i></i><i></i><i></i></li><li class="attente"><div class="photo"></div><i></i><i></i><i></i><i></i><i></i></li><li class="attente"><div class="photo"></div><i></i><i></i><i></i><i></i><i></i></li><li class="attente"><div class="photo"></div><i></i><i></i><i></i><i></i><i></i></li><li class="attente"><div class="photo"></div><i></i><i></i><i></i><i></i><i></i></li><li class="attente"><div class="photo"></div><i></i><i></i><i></i><i></i><i></i></li><li class="attente"><div class="photo"></div><i></i><i></i><i></i><i></i><i></i></li></ul>
+  <p class="panne" role="status" hidden>Les annonces ne s’affichent pas pour le moment. <button type="button">Réessayer</button></p>
+  <div class="suite"><a class="b tous" href="/carte.html?projet=vente">Voir tous les biens à vendre</a><span class="releve"></span></div>
+</section>
+<section id="vue" aria-labelledby="t-vue">
+  <div class="film">
+    <video muted loop playsinline disablepictureinpicture preload="none" poster="fenetre-large.webp" width="1280" height="800" aria-label="Film en 3D, sans son : on choisit un logement sur la carte, on s’approche de l’immeuble, on traverse le salon, puis on regarde les toits et les arbres depuis le balcon, du matin au soir."><source src="fenetre-haut.mp4" type="video/mp4" media="(max-width: 559px)"><source src="fenetre-large.mp4" type="video/mp4"></video>
+    <button type="button" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.500l9 5.500-9 5.500z" fill="currentColor"/></svg>Lire la vidéo</button>
+  </div>
+  <div class="dire">
+    <h2 id="t-vue">Découvrez la&nbsp;vue avant&nbsp;de&nbsp;visiter</h2>
+    <p>Choisissez un logement sur la carte et voyez ce qui l’entoure, depuis son étage.</p>
+    <dl><div><dt>Le vis-à-vis</dt><dd>Les immeubles d’en face</dd></div><div><dt>Les alentours</dt><dd>Rues, jardins et arbres</dd></div><div><dt>La lumière</dt><dd>Le soleil heure par heure</dd></div></dl>
+    <a class="b" href="/carte.html">Explorer la carte</a>
+    <p class="precise"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10" cy="10" r="8"/><path d="M10 9.300v4.500"/><path d="M10 6.300v.01" stroke-width="2.100"/></svg><span>Disponible pour les logements éligibles, dont l’adresse précise et l’étage sont&nbsp;connus.</span></p>
+  </div>
+</section>
+<section id="questions" aria-labelledby="t-questions">
+  <h2 id="t-questions">Questions fréquentes</h2>
+  <div class="faq">
+    <details open><summary>D’où viennent les annonces&nbsp;?<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 1.500v13M1.500 8h13"/></svg></summary><p>Des sites d’annonces et des sites d’agences immobilières. Quand le lien est disponible, la fiche du bien renvoie vers l’annonce d’origine.</p></details>
+    <details><summary>Pourquoi certains biens n’ont-ils pas d’adresse exacte&nbsp;?<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 1.500v13M1.500 8h13"/></svg></summary><p>Beaucoup d’annonces ne la donnent pas. Sur la carte, <span class="ou"><i></i></span>un point plein indique l’immeuble, certain ou probable. <span class="ou"><i class="approche"></i></span>Un cercle vide indique une position approximative.</p><p>Sans indice assez précis, le bien n’est pas placé sur la carte&nbsp;: il reste dans la liste.</p></details>
+    <details><summary>Un même logement peut-il apparaître plusieurs fois&nbsp;?<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 1.500v13M1.500 8h13"/></svg></summary><p>Nous réunissons les annonces d’un même logement dans une seule fiche. Un doublon peut rester quand les annonces sont trop différentes pour être rapprochées avec certitude.</p></details>
+    <details><summary>La vue et le soleil sont-ils ceux du vrai logement&nbsp;?<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 1.500v13M1.500 8h13"/></svg></summary><p>Ce sont des estimations, calculées avec la position et la hauteur des bâtiments voisins. Le soleil est celui du 21&nbsp;juin. Les couleurs, les toits et les fenêtres sont imaginés, et le terrain est représenté à plat.</p><p>La vue depuis la fenêtre est proposée quand l’immeuble et l’étage sont connus. Une visite reste nécessaire pour confirmer.</p></details>
+    <details><summary>Comment contacter le vendeur ou l’agence&nbsp;?<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 1.500v13M1.500 8h13"/></svg></summary><p>Ouvrez la fiche du bien sur la carte, puis suivez le lien vers l’annonce d’origine&nbsp;: c’est là que se fait la prise de contact. Vérifiez-y aussi le prix et la disponibilité, qui ont pu changer.</p><p>Si aucun lien n’est disponible, la fiche indique le nom de l’annonceur.</p></details>
+  </div>
+</section>
+<footer class="pied">
+  <div class="haut">
+    <a class="marque" href="#haut" aria-label="On se pose, haut de page"><img src="logo/logo-menu-sombre.svg" alt="" width="1240" height="219" loading="lazy"></a>
+    <nav aria-label="Pied de page"><a href="/carte.html?projet=vente">Acheter</a><a href="/carte.html?projet=location">Louer</a><a href="/carte.html">Carte 3D</a><a href="#questions">Questions fréquentes</a></nav>
+  </div>
+</footer>
+<script>
+const B={vente:[200000,300000,450000,600000,900000],location:[700,900,1200,1500]},m=document.getElementById('max'),f=()=>{const p=document.querySelector('[name=projet]:checked').value;m.innerHTML='<option value="">Sans limite</option>'+B[p].map(v=>`<option value="${v}">${v.toLocaleString('fr-FR')} €</option>`).join('')};document.querySelectorAll('[name=projet]').forEach(e=>e.addEventListener('change',f));
+/* Au retour sur la page, le navigateur recoche « Louer » sans prévenir : on refait la liste et on remet le budget choisi. */
+const garder=()=>history.replaceState({...history.state,max:m.value},'');document.querySelector('form').addEventListener('change',garder);f();{const q=document.querySelector('form');q.addEventListener('pointerdown',()=>q.dataset.souris='');addEventListener('keydown',()=>delete q.dataset.souris,true)}addEventListener('pageshow',()=>{const v=history.state?.max;f();if(v)m.value=v;if(m.selectedIndex<0)m.selectedIndex=0;compter()});
+/* Le bouton annonce le nombre de biens de la recherche, compté comme sur la carte ; sans réponse, il garde « Chercher ». */
+let prix=null;const recherche=document.querySelector('form'),go=recherche.querySelector('.go');
+function compter(){if(!prix)return;const q=new FormData(recherche),t=q.get('type'),x=+q.get('max'),l=prix[q.get('projet')]||{},n=(t?l[t]||[]:Object.values(l).flat()).filter(p=>!x||p<=x).length;go.textContent=n?`Voir ${n.toLocaleString('fr-FR')}\u00a0bien${n>1?'s':''}`:'Aucun bien'}
+recherche.addEventListener('change',compter);fetch('/api/prix',{signal:AbortSignal.timeout?.(20000)}).then(r=>r.ok?r.json():null).then(d=>{if(d?.vente&&d.location){prix=d;compter()}}).catch(()=>{});
+</script>
+<script type="module" src="biens.js"></script>
+<script type="module" src="fenetre.js"></script>
+<script type="module">
+/* La page s'affiche d'abord, la 3D vient ensuite. Si elle échoue, l'image fixe reste en place. */
+requestAnimationFrame(()=>setTimeout(()=>{for(const f of['commun.js','vendor/three.module.min.js','vendor/three.core.min.js'])document.head.append(Object.assign(document.createElement('link'),{rel:'modulepreload',href:f}));import('./planete.js').catch(e=>console.warn('3D indisponible, image fixe conservée.',e))}));
+</script>
+</body>
+</html>

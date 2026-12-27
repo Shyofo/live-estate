@@ -14,6 +14,7 @@
     "maj": "npm run collecte && npm run tri && npm run build:cauderan",
     "veille": "node tools/veille.mjs",
     "build:enligne": "node tools/construire.mjs",
+    "apercu": "node tools/apercu.mjs",
     "nuage": "node tools/nuage.mjs"
   },
   "devDependencies": {

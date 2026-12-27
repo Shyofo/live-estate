@@ -6,3 +6,10 @@ assets/cauderan.bundle.js
 public/
 .vercel/
 .env*
+
+# annonces relevées et fichiers fabriqués : jamais dans le dépôt
+site/ville/annonces/
+site/ville/annonces.json
+site/ville/places.json
+metropole/annonces/_lib.mjs
+metropole/*.bundle.js
