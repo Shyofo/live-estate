@@ -83,14 +83,17 @@ form{width:100%;background:#fff;border-radius:30px;padding:13px;box-shadow:0 2px
 @media(max-width:1180px) and (min-width:860px){form{padding:11px}.champ{--c:10px}.champ select{font-size:17px}.go{font-size:18px;padding:0 10px;min-width:152px}.champ:first-child select{min-width:126px}.champ label{white-space:nowrap}}
 @media(max-width:1000px) and (min-width:860px){.ligne{grid-template-columns:1fr 1fr}.go{grid-column:1/-1;margin-top:4px}}
 @media(max-width:1180px) and (min-width:860px){.texte>p{max-width:20em}nav{gap:24px}.invite{display:none}}
+/* Téléphone : le titre en haut, la planète en grand, la recherche posée devant elle au bas du premier écran ; la phrase d'accueil suit. */
 @media(max-width:859px){
-.page{height:auto;max-height:none;min-height:0;padding-bottom:0}
+.page{--ecran:clamp(600px,100svh,860px);height:auto;max-height:none;min-height:0;padding-bottom:128px}
 header{height:70px;padding:0 20px}header img{height:34px}nav a:not(.b){display:none}.b{padding:11px 18px;font-size:16px}
-.texte{width:auto;margin:0 20px;padding-top:22px}.badge{margin-bottom:14px}h1{font-size:clamp(42px,13.4vw,80px)}.texte>p{margin:16px 0 22px}
-form{width:100%}.ligne{grid-template-columns:1fr 1fr}.go{grid-column:1/-1;margin-top:5px}
-#monde{position:relative;inset:auto;height:535px;overflow:hidden}.affiche{--r:min(56cqw,290px);--px:50cqw;--py:calc(212px + .9*var(--r))}.invite{display:none}
-.brume{inset:auto -20% -35px -20%;height:150px}
-.page::after{height:96px;background:linear-gradient(#f3f9fe00,#f3f9fe 88%)}}
+.texte{display:flex;flex-direction:column;width:auto;min-height:calc(var(--ecran) - 70px);margin:0 20px;padding:16px 0 14px}.badge{display:none}h1{font-size:min(9.8vw - 4px,56px)}h1 span{display:inline}
+form{width:100%;margin:auto 0 0;padding:11px;border-radius:28px}.projet label{line-height:44px}.ligne{grid-template-columns:1fr 1fr;padding-top:8px}.champ select{height:58px}.go{grid-column:1/-1;margin-top:5px;line-height:54px}
+.texte>p{position:absolute;top:100%;margin:8px 0 0;max-width:none}
+#monde{inset:0 0 auto;height:var(--ecran);overflow:hidden}.affiche{--r:min(56cqw,330px);--px:50cqw;--py:calc(178px + min(18cqw,110px) + 1.18*var(--r))}.invite{display:none}
+#etiquette{padding:7px 13px 8px;font-size:14px}#etiquette b{font-size:18px}
+.brume{display:none}
+.page::after{height:270px;background:linear-gradient(#f3f9fe00,#f3f9fe 48%)}}
 @media(max-width:379px){header{padding:0 16px}header img{height:8.4vw}.b{padding:10px 14px;font-size:15px}.champ{--c:10px}.champ label{font-size:13px;white-space:nowrap}.champ select{font-size:17px;padding-right:20px}.ligne{grid-template-columns:minmax(135px,1fr) 1fr}}
 /* Sur la carte en ce moment */
 #biens{--g:max(5.5%,(100% - 1440px)/2);padding:84px var(--g) 104px}

@@ -153,7 +153,7 @@ let rayon = 400, L = 1, Ht = 1, pret = false;
 function cadrer() {
   L = scene3d.clientWidth; Ht = scene3d.clientHeight; rendu.setPixelRatio(finesse); rendu.setSize(L, Ht, false);
   /* Le contenu tient dans 1440 px, centré ; mêmes valeurs que --g, --r, --px et --py dans index.html. */
-  const g = Math.max(L * .055, (L - 1440) / 2), r = petit.matches ? Math.min(L * .56, 290) : Math.min((L - 2 * g) * .305, Ht * .5), px = petit.matches ? L * .5 : L - g - r * .97, perchoir = petit.matches ? 212 : clamp(Ht * .385, 272, 365), py = perchoir + r * .9;
+  const g = Math.max(L * .055, (L - 1440) / 2), r = petit.matches ? Math.min(L * .56, 330) : Math.min((L - 2 * g) * .305, Ht * .5), px = petit.matches ? L * .5 : L - g - r * .97, perchoir = petit.matches ? 178 + Math.min(L * .18, 110) + r * .28 : clamp(Ht * .385, 272, 365), py = perchoir + r * .9;
   rayon = r;
   /* Rayon projeté de la sphère unité, puis décalage du cadre pour placer son centre. */
   const pr = Math.tan(Math.asin(1 / DIST)), demi = Ht / 2 / r * pr; cam.fov = 2 * Math.atan(demi) * 180 / Math.PI; cam.aspect = L / Ht; cam.setViewOffset(L, Ht, L / 2 - px, Ht / 2 - py, L, Ht); cam.updateProjectionMatrix();
@@ -198,10 +198,13 @@ function animer() {
   for (const a of ailes) { const z = a.userData.z, bat = Math.sin(temps * 26) * .85; a.rotation.x = T.MathUtils.lerp(z * 1.28, -z * (bat + .15), clamp(alt * 3, 0, 1)); a.children[0].scale.z = .24 + .2 * alt; a.children[0].position.z = z * (.2 + .2 * alt); }
   nuages.forEach((n, i) => { const { az, pol } = n.userData, a = az + Math.sin(temps * .07 + i) * .16, r = 1.24; n.position.set(Math.sin(a) * Math.sin(pol) * r, Math.cos(pol) * r, Math.cos(a) * Math.sin(pol) * r); n.quaternion.copy(cam.quaternion); });
 }
+const titre = document.querySelector('h1');
 function dessiner() {
   if (!pret) return; animer(); rendu.shadowMap.needsUpdate = true; rendu.render(scene, cam);
   tmp.set(0, logements[cible].sommet + PIED * 1.2, 0).project(cam); const x = (tmp.x + 1) / 2 * L, y = (1 - tmp.y) / 2 * Ht, w = etiquette.offsetWidth;
-  const [ex, ey] = petit.matches ? [x - w / 2, y - 98] : [x + rayon * .105, y - 36]; etiquette.style.transform = `translate(${Math.round(clamp(ex, 12, L - w - 12))}px,${Math.round(ey)}px)`; nommer();
+  /* Téléphone : au-dessus de l'oiseau, ou à côté si le bâtiment est si haut que l'étiquette toucherait le titre. */
+  const dessus = petit.matches && y - 84 > titre.offsetTop + titre.offsetHeight + titre.offsetParent.offsetTop - scene3d.offsetTop + 4;
+  const [ex, ey] = dessus ? [x - w / 2, y - 84] : [x + rayon * .105, y - 36]; etiquette.style.transform = `translate(${Math.round(clamp(ex, 12, L - w - 12))}px,${Math.round(ey)}px)`; nommer();
 }
 /* Les noms des quartiers : posés à un point fixe de leur secteur quand l'oiseau est là, collés au sol quand on tourne la planète, effacés pendant le vol. */
 const noms = [...document.querySelectorAll('#lieux li')].map(e => ({ e, f: data.faces.findIndex(d => d.nom === e.textContent), w: 0, sol: new T.Vector3(), dx: 0, dy: 0 }));
@@ -209,16 +212,16 @@ const inverse = new T.Quaternion(), recherche = document.querySelector('form'), 
 function nommer() {
   if (etat === 'vole') { for (const o of noms) if (o.vu) { o.vu = false; o.e.dataset.vu = 0; } return; }
   const fixe = etat === 'pose'; inverse.copy(planete.quaternion).invert();
-  regard.copy(cam.position).normalize(); const g = petit.matches ? 8 : Math.max(L * .055, (L - 1440) / 2) + Math.min(L * .44, 525) + 10, bas = petit.matches ? 0 : recherche.offsetTop + recherche.offsetHeight + recherche.offsetParent.offsetTop - scene3d.offsetTop + 12, mis = [];
+  regard.copy(cam.position).normalize(); const g = petit.matches ? 8 : Math.max(L * .055, (L - 1440) / 2) + Math.min(L * .44, 525) + 10, haut = recherche.offsetTop + recherche.offsetParent.offsetTop - scene3d.offsetTop, fond = petit.matches ? haut - 44 : Ht - 186, bas = petit.matches ? 0 : recherche.offsetTop + recherche.offsetHeight + recherche.offsetParent.offsetTop - scene3d.offsetTop + 12, mis = [];
   for (const o of noms) { o.w ||= o.e.offsetWidth;
     if (fixe) { tmp.copy(FACES[o.f].n).applyQuaternion(planete.quaternion); const ecart = tmp.angleTo(vers); tmp.lerp(vers, Math.min(1, .62 / Math.max(ecart, 1e-3)) * .92).normalize(); o.face = tmp.dot(regard); if (o.face > .4) o.sol.copy(tmp).applyQuaternion(inverse); else o.sol.copy(FACES[o.f].n); }
     tmp.copy(o.sol).applyQuaternion(planete.quaternion); o.face = tmp.dot(regard); tmp.multiplyScalar(1.1).project(cam); const x = (tmp.x + 1) / 2 * L - o.w / 2;
     if (fixe) o.dx = o.face > .4 ? clamp(x, petit.matches ? 12 : -999, L - o.w - 12) - x : 0; o.x = x + o.dx;
-    /* Un nom qui tomberait dans la brume du bas remonte un peu. */
-    const y = (1 - tmp.y) / 2 * Ht - 17, bord = Ht - 186; if (fixe) o.dy = y > bord && y < bord + 70 ? bord - y : 0; o.y = y + o.dy; }
+    /* Un nom qui tomberait dans la brume du bas, ou derrière la recherche sur téléphone, remonte un peu. */
+    const y = (1 - tmp.y) / 2 * Ht - 17, bord = fond; if (fixe) o.dy = y > bord && y < bord + 70 ? bord - y : 0; o.y = y + o.dy; }
   /* Le plus en face d'abord ; un nom qui en toucherait un autre attend son tour. */
   for (const o of [...noms].sort((a, b) => b.face - a.face)) { const { x, y, w } = o;
-    const vu = o.face > (o.vu ? .4 : .44) && !(etat === 'pose' && logements[cible].f === o.f) && (x > g || (y > bas && x > g - 60)) && y < Ht - 185 && mis.every(m => Math.abs(m.y - y) > 42 || x > m.x + m.w + 10 || x + w + 10 < m.x);
+    const vu = o.face > (o.vu ? .4 : .44) && !(etat === 'pose' && logements[cible].f === o.f) && (x > g || (y > bas && x > g - 60)) && y < fond + 1 && mis.every(m => Math.abs(m.y - y) > 42 || x > m.x + m.w + 10 || x + w + 10 < m.x);
     if (vu) mis.push(o); if (vu !== o.vu) { o.vu = vu; o.e.dataset.vu = vu ? 1 : 0; } if (o.face > .2) o.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; }
 }
 /* Si l'appareil peine, on baisse la finesse de l'image plutôt que la fluidité. */
