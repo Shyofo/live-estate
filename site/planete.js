@@ -162,7 +162,7 @@ new ResizeObserver(() => { cadrer(); dessiner(); }).observe(scene3d); cadrer(); 
 
 /* Mouvement : le monde tourne sous l'oiseau, qui se pose sur le logement suivant. */
 const q0 = new T.Quaternion(), dq = new T.Quaternion(), axe = new T.Vector3(), tmp = new T.Vector3(), vit = new T.Vector3();
-let etat = 'pose', cible = 0, t0 = 0, duree = 2, angle = 0, alt = 0, cap = -.55, capVoulu = -.55, saisi = null, attente = 0, temps = 0, visible = true;
+let etat = 'pose', cible = 0, t0 = 0, duree = 2, angle = 0, alt = 0, cap = -.55, capVoulu = -.55, saisi = null, retour = 0, reste = 9, hauteur = 0, attente = 0, temps = 0, visible = true;
 const vus = [];
 const prochain = () => { if (vus.length === 1) return logements.findIndex(l => l.deal === 'vente'); let b = -1, m = 9; logements.forEach((l, i) => { if (l.f === logements[cible].f || vus.includes(i)) return; const a = l.dir.angleTo(logements[cible].dir); if (a < m) { m = a; b = i; } }); if (b < 0) { vus.length = 0; b = logements.findIndex(l => l.f !== logements[cible].f); } return b; };
 const proche = () => { let b = 0, m = -2; logements.forEach((l, i) => { const d = tmp.copy(l.dir).applyQuaternion(planete.quaternion).y; if (d > m) { m = d; b = i; } }); return b; };
@@ -176,7 +176,7 @@ function ecrire(l) {
 }
 function partir(i) {
   if (calme.matches) { versHaut(i); angle = versHaut(i); planete.quaternion.premultiply(dq.setFromAxisAngle(axe, angle)).normalize(); poser(i); dessiner(); return; }
-  angle = versHaut(i); q0.copy(planete.quaternion); cible = i; t0 = 0; duree = clamp(1.1 + angle * 1.25, 1.1, 3.4); etat = 'vole'; etiquette.dataset.vu = '0'; reveiller();
+  angle = versHaut(i); q0.copy(planete.quaternion); cible = i; t0 = 0; duree = clamp(1 + angle * 1.05, 1, 2.8); etat = 'vole'; etiquette.dataset.vu = '0'; reveiller();
   const s = tmp.crossVectors(axe, HAUT).negate(); capVoulu = Math.atan2(-s.z, s.x);
 }
 function poser(i) { cible = i; vus.push(i); etat = 'pose'; attente = 0; capVoulu = -.55; ecrire(logements[i]); etiquette.dataset.vu = '1'; }
@@ -185,14 +185,19 @@ const salue = () => etat === 'pose' && attente > 1.6 && attente < 2.3;
 function avancer(dt) {
   temps += dt;
   if (etat === 'vole') { t0 += dt / duree; const t = Math.min(t0, 1), e = t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2; planete.quaternion.copy(q0).premultiply(dq.setFromAxisAngle(axe, angle * e)); if (t > .84) capVoulu = -.55; if (t >= 1) poser(cible); }
-  else if (etat === 'libre') { const w = vit.length(); if (w > 1e-5) planete.quaternion.premultiply(dq.setFromAxisAngle(tmp.copy(vit).divideScalar(w), w * dt)).normalize(); if (!saisi) { vit.multiplyScalar(Math.exp(-2.6 * dt)); if (w < .28) partir(proche()); } else vit.multiplyScalar(Math.exp(-14 * dt)); }
+  else if (etat === 'libre') {
+    const w = vit.length(); if (w > 1e-5) planete.quaternion.premultiply(dq.setFromAxisAngle(tmp.copy(vit).divideScalar(w), w * dt)).normalize(); vit.multiplyScalar(Math.exp((saisi ? -14 : -4.5) * dt));
+    /* Lâchée, la planète garde son élan et glisse en même temps vers le logement choisi : l'oiseau s'y pose dans la foulée. */
+    if (!saisi) { retour += dt; reste = versHaut(cible); const pas = Math.min(reste, Math.max(reste * (1 - Math.exp(-6.5 * Math.min(1, retour / .4) * dt)), .12 * dt)); planete.quaternion.premultiply(dq.setFromAxisAngle(axe, pas)).normalize(); reste -= pas; if (reste < .5) capVoulu = -.55; if (reste < .002 && w < .05) poser(cible); }
+  }
   else if (!calme.matches && visible) { attente += dt; if (attente > 3.8 && !etiquette.matches(':hover,:focus-visible')) partir(prochain()); }
-  const vol = etat === 'vole' ? Math.sin(Math.min(1, t0) * Math.PI) ** .7 : etat === 'libre' ? 1 : 0;
+  const vol = etat === 'vole' ? Math.sin(Math.min(1, t0) * Math.PI) ** .7 : etat === 'libre' ? (saisi ? 1 : Math.min(1, reste / .3)) : 0;
   alt = T.MathUtils.damp(alt, vol, etat === 'pose' ? 14 : 8, dt);
+  hauteur = T.MathUtils.damp(hauteur, logements[cible].sommet, 9, dt);
   cap += Math.atan2(Math.sin(capVoulu - cap), Math.cos(capVoulu - cap)) * (1 - Math.exp(-7 * dt));
 }
 function animer() {
-  const l = logements[cible], base = l.sommet;
+  const l = logements[cible]; if (calme.matches || !hauteur) hauteur = l.sommet; const base = hauteur;
   oiseau.position.set(0, base + PIED + alt * .085 + (alt > .1 ? Math.sin(temps * 9) * .008 : 0), 0); oiseau.rotation.y = cap;
   corps.rotation.z = -.16 * alt + (salue() ? Math.sin((attente - 1.6) / .7 * Math.PI) * .12 : 0);
   for (const a of ailes) { const z = a.userData.z, bat = Math.sin(temps * 26) * .85; a.rotation.x = T.MathUtils.lerp(z * 1.28, -z * (bat + .15), clamp(alt * 3, 0, 1)); a.children[0].scale.z = .24 + .2 * alt; a.children[0].position.z = z * (.2 + .2 * alt); }
@@ -228,7 +233,7 @@ function nommer() {
 const surveiller = dt => { lent = clamp(lent + (dt > .024 ? 1 : -1), 0, 50); if (lent >= 45 && finesse > .8) { finesse = Math.max(.8, finesse - .25); lent = 0; cadrer(); } };
 /* On ne redessine que si quelque chose bouge  ; hors écran ou onglet caché, la boucle s'arrête. */
 let avant = 0, court = 0, repos = false;
-const remue = () => etat !== 'pose' || alt > .002 || Math.abs(Math.sin((capVoulu - cap) / 2)) > .001 || salue();
+const remue = () => etat !== 'pose' || Math.abs(hauteur - logements[cible].sommet) > .0005 || alt > .002 || Math.abs(Math.sin((capVoulu - cap) / 2)) > .001 || salue();
 const boucle = t => {
   court = 0; const ecart = Math.max(0, (t - avant) / 1000); avant = t;
   if (!pret || !visible || document.hidden) return;
@@ -247,7 +252,9 @@ planete.quaternion.premultiply(dq.setFromAxisAngle((angle = versHaut(cible), axe
 toile.addEventListener('pointerdown', e => { if (!e.isPrimary || e.button) return; toile.setPointerCapture(e.pointerId); saisi = { x: e.clientX, y: e.clientY }; etat = 'libre'; reveiller(); vit.set(0, 0, 0); etiquette.dataset.vu = '0'; scene3d.classList.add('saisi'); });
 toile.addEventListener('pointermove', e => { if (!saisi) return; const dx = e.clientX - saisi.x, dy = e.clientY - saisi.y, k = petit.matches ? .055 : .042; saisi = { x: e.clientX, y: e.clientY };
   vit.x = clamp(vit.x + dy * k, -3.2, 3.2); vit.z = clamp(vit.z - dx * k * .8, -3.2, 3.2); vit.y = clamp(vit.y + dx * k * .45, -2, 2); if (vit.lengthSq() > .02) { const s = tmp.crossVectors(vit, HAUT).negate(); capVoulu = Math.atan2(-s.z, s.x); } });
-const lacher = () => { if (!saisi) return; saisi = null; scene3d.classList.remove('saisi'); if (calme.matches) partir(proche()); }; toile.addEventListener('pointerup', lacher); toile.addEventListener('pointercancel', lacher); toile.addEventListener('lostpointercapture', lacher);
+const lacher = () => { if (!saisi) return; saisi = null; scene3d.classList.remove('saisi'); if (calme.matches) return partir(proche());
+  /* Le logement est choisi tout de suite : le plus proche de là où l'élan emmène la planète. */
+  const w = vit.length(), q = q0.copy(planete.quaternion); if (w > 1e-5) planete.quaternion.premultiply(dq.setFromAxisAngle(tmp.copy(vit).divideScalar(w), w / 4.5)); cible = proche(); planete.quaternion.copy(q); retour = 0; reste = 9; }; toile.addEventListener('pointerup', lacher); toile.addEventListener('pointercancel', lacher); toile.addEventListener('lostpointercapture', lacher);
 
 /* Envoi à la carte graphique, une pièce à la fois, puis on remplace l'image fixe. */
 /* Un sol n'est jamais noir : si la carte graphique en a perdu un, on le renvoie. */
