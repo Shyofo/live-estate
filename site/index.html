@@ -85,12 +85,12 @@ form{width:100%;background:#fff;border-radius:30px;padding:13px;box-shadow:0 2px
 @media(max-width:1180px) and (min-width:860px){.texte>p{max-width:20em}nav{gap:24px}.invite{display:none}}
 /* Téléphone : le titre en haut, la planète en grand, la recherche posée devant elle au bas du premier écran ; la phrase d'accueil suit. */
 @media(max-width:859px){
-.page{--ecran:clamp(600px,100svh,860px);height:auto;max-height:none;min-height:0;padding-bottom:128px}
+.page{--ecran:clamp(600px,100svh,860px);--air:clamp(22px,3.8svh,34px);height:auto;max-height:none;min-height:0;padding-bottom:128px}
 header{height:70px;padding:0 20px}header img{height:27px}header>a{padding:10px;margin:-10px}nav a:not(.b){display:none}.b{padding:11px 18px;font-size:16px}
-.texte{display:flex;flex-direction:column;width:auto;min-height:calc(var(--ecran) - 70px);margin:0 20px;padding:16px 0 14px}.badge{display:none}h1{font-size:min(9.8vw - 4px,56px)}h1 span{display:inline}
+.texte{display:flex;flex-direction:column;width:auto;min-height:calc(var(--ecran) - 70px);margin:0 20px;padding:var(--air) 0 14px}.badge{display:none}h1{font-size:min(9.8vw - 4px,56px);line-height:1.04}h1 span{display:inline}
 form{width:100%;margin:auto 0 0;padding:11px;border-radius:28px}.projet label{line-height:44px}.ligne{grid-template-columns:1fr 1fr;padding-top:8px}.champ select{height:58px}.go{grid-column:1/-1;margin-top:5px;line-height:54px}
 .texte>p{position:absolute;top:100%;margin:8px 0 0;max-width:none}
-#monde{inset:0 0 auto;height:var(--ecran);overflow:hidden}.affiche{--r:min(56cqw,330px);--px:50cqw;--py:calc(178px + min(18cqw,110px) + 1.18*var(--r))}.invite{display:none}
+#monde{inset:0 0 auto;height:var(--ecran);overflow:hidden}.affiche{--r:min(50cqw,300px);--px:50cqw;--py:calc(180px + var(--air) + min(18cqw,110px) + 1.18*var(--r))}.invite{display:none}
 #etiquette{padding:7px 13px 8px;font-size:14px}#etiquette b{font-size:18px}
 .brume{display:none}
 .page::after{height:270px;background:linear-gradient(#f3f9fe00,#f3f9fe 48%)}}
@@ -172,7 +172,7 @@ h2{font:600 clamp(36px,3.5vw,52px)/1.04 var(--titre);letter-spacing:-.028em;text
       </form>
     </section>
     <section id="monde" aria-label="Planète en 3D faite de vrais morceaux de Bordeaux, Le Bouscat, Bruges et Mérignac">
-      <img class="affiche" src="affiche-1400.webp" srcset="affiche-800.webp 800w, affiche-1400.webp 1400w" sizes="(max-width: 859px) 168vw, min(82vw, 1318px)" width="1400" height="1400" alt="" fetchpriority="high">
+      <img class="affiche" src="affiche-1400.webp" srcset="affiche-800.webp 800w, affiche-1400.webp 1400w" sizes="(max-width: 859px) 150vw, min(82vw, 1318px)" width="1400" height="1400" alt="" fetchpriority="high">
       <canvas aria-hidden="true"></canvas>
       <a id="etiquette" href="/carte.html" data-vu="0"><b></b><span></span></a>
       <ul id="lieux"><li>Bordeaux centre</li><li>La Bastide</li><li>Le Bouscat</li><li>Bruges</li><li>Mérignac</li><li>Bassins à flot</li></ul>

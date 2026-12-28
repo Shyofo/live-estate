@@ -148,12 +148,13 @@ const PIED = .67 * ECHELLE;
 scene.add(new T.HemisphereLight('#eaf4ff', '#cfe0c0', 1.75));
 const soleil = new T.DirectionalLight('#fff1d6', 2.7); soleil.position.set(-2.4, 3.6, 2.3); soleil.castShadow = true; soleil.shadow.mapSize.setScalar(petit.matches ? 1024 : 2048); Object.assign(soleil.shadow.camera, { left: -1.45, right: 1.45, top: 1.45, bottom: -1.45, near: 1, far: 8 }); soleil.shadow.bias = -.0006; soleil.shadow.normalBias = .006; scene.add(soleil);
 const cam = new T.PerspectiveCamera(20, 1, .5, 30), EL = 27 * Math.PI / 180, DIST = 7.4; cam.position.set(0, Math.sin(EL) * DIST, Math.cos(EL) * DIST); cam.lookAt(0, 0, 0);
+const titre = document.querySelector('h1');
 let lent = 0, finesse = Math.min(devicePixelRatio, petit.matches ? 1.5 : 1.75);
 let rayon = 400, L = 1, Ht = 1, pret = false;
 function cadrer() {
   L = scene3d.clientWidth; Ht = scene3d.clientHeight; rendu.setPixelRatio(finesse); rendu.setSize(L, Ht, false);
   /* Le contenu tient dans 1440 px, centré ; mêmes valeurs que --g, --r, --px et --py dans index.html. */
-  const g = Math.max(L * .055, (L - 1440) / 2), r = petit.matches ? Math.min(L * .56, 330) : Math.min((L - 2 * g) * .305, Ht * .5), px = petit.matches ? L * .5 : L - g - r * .97, perchoir = petit.matches ? 178 + Math.min(L * .18, 110) + r * .28 : clamp(Ht * .385, 272, 365), py = perchoir + r * .9;
+  const g = Math.max(L * .055, (L - 1440) / 2), r = petit.matches ? Math.min(L * .5, 300) : Math.min((L - 2 * g) * .305, Ht * .5), px = petit.matches ? L * .5 : L - g - r * .97, perchoir = petit.matches ? 180 + parseFloat(getComputedStyle(titre.parentElement).paddingTop) + Math.min(L * .18, 110) + r * .28 : clamp(Ht * .385, 272, 365), py = perchoir + r * .9;
   rayon = r;
   /* Rayon projeté de la sphère unité, puis décalage du cadre pour placer son centre. */
   const pr = Math.tan(Math.asin(1 / DIST)), demi = Ht / 2 / r * pr; cam.fov = 2 * Math.atan(demi) * 180 / Math.PI; cam.aspect = L / Ht; cam.setViewOffset(L, Ht, L / 2 - px, Ht / 2 - py, L, Ht); cam.updateProjectionMatrix();
@@ -203,7 +204,6 @@ function animer() {
   for (const a of ailes) { const z = a.userData.z, bat = Math.sin(temps * 26) * .85; a.rotation.x = T.MathUtils.lerp(z * 1.28, -z * (bat + .15), clamp(alt * 3, 0, 1)); a.children[0].scale.z = .24 + .2 * alt; a.children[0].position.z = z * (.2 + .2 * alt); }
   nuages.forEach((n, i) => { const { az, pol } = n.userData, a = az + Math.sin(temps * .07 + i) * .16, r = 1.24; n.position.set(Math.sin(a) * Math.sin(pol) * r, Math.cos(pol) * r, Math.cos(a) * Math.sin(pol) * r); n.quaternion.copy(cam.quaternion); });
 }
-const titre = document.querySelector('h1');
 function dessiner() {
   if (!pret) return; animer(); rendu.shadowMap.needsUpdate = true; rendu.render(scene, cam);
   tmp.set(0, logements[cible].sommet + PIED * 1.2, 0).project(cam); const x = (tmp.x + 1) / 2 * L, y = (1 - tmp.y) / 2 * Ht, w = etiquette.offsetWidth;
