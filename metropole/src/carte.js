@@ -1,5 +1,5 @@
 // La carte de la métropole. Reprend la carte d'origine (src/cauderan.js) : mêmes filtres, liste, fiche et gestes ; la ville, les noms, la recherche et les prix groupés sont nouveaux.
-import { BufferGeometry, Float32BufferAttribute, Mesh, MeshBasicMaterial, Vector3 } from 'three';
+import { BufferGeometry, Float32BufferAttribute, Mesh, MeshBasicMaterial, Shape, ShapeGeometry, Vector2, Vector3 } from 'three';
 import { createStage, situer } from './stage.js';
 import { creerVille } from './ville.js';
 import { chercher, creerIndex, rueProche } from './recherche.js';
@@ -58,8 +58,9 @@ function budgets(keep) { const d = form.projet.value; form.max.disabled = !d; fo
 const TRIS = { prix: (a, b) => a.prix - b.prix, cher: (a, b) => b.prix - a.prix, surface: (a, b) => b.m2 - a.m2, m2: (a, b) => a.prix / a.m2 - b.prix / b.m2 }, tri = $('#tri');
 const trier = () => { if (TRIS[tri.value]) shown = [...shown].sort(TRIS[tri.value]); };
 tri.addEventListener('change', () => { if (!tri.value) lister(); else trier(); afficher(); adresse(); });
+const filtre = l => { const f = form; return (!f.projet.value || l.deal === f.projet.value) && (!f.type.value || l.type === f.type.value) && (+f.pieces.value === 1 || (l.pieces || 0) >= +f.pieces.value) && (!f.max.value || l.prix <= +f.max.value); };
 function lister(move) {
-  const f = form; shown = BIENS.filter(l => dansZone(l, f.zone.value) && (!f.projet.value || l.deal === f.projet.value) && (!f.type.value || l.type === f.type.value) && (+f.pieces.value === 1 || (l.pieces || 0) >= +f.pieces.value) && (!f.max.value || l.prix <= +f.max.value));
+  const f = form; shown = BIENS.filter(l => dansZone(l, f.zone.value) && filtre(l));
   trier(); $('#compte').innerHTML = SUR_LE_WEB && !recu ? 'Chargement des annonces' : shown.length ? `${shown.length}\u00a0${shown.length > 1 ? 'biens' : 'bien'} <small>${surCarte().length} sur la carte</small>` : 'Aucun bien avec ces filtres'; $('#raz').hidden = shown.length === BIENS.length; majMobile();
   afficher();
   adresse(); if (!st) return; montrer(); if (move) { cam = accueil(); apply(900); }
@@ -88,13 +89,14 @@ for (const [n, on] of [['pointerover', true], ['pointerout', false], ['focusin',
 
 /* --- caméra --- */
 // cadre un ensemble de biens, sans se laisser tirer par les plus éloignés
-function cadrer(l, v, min = 700) {
-  const q = (k, t) => { const a = l.map(b => b[k]).sort((a, b) => a - b); return a[Math.round((a.length - 1) * t)]; }, t = l.length > 12 ? st.w < 700 ? .24 : .12 : 0, x0 = q('x', t), x1 = q('x', 1 - t), z0 = q('z', t), z1 = q('z', 1 - t), h = Math.tan(v.fov * R / 2) * 2, vis = mobile.matches ? visible() : [0, 1], larg = st.w / st.h / (vis[1] - vis[0]);
+function cadrer(l, v, min = 700, serre) {
+  const q = (k, t) => { const a = l.map(b => b[k]).sort((a, b) => a - b); return a[Math.round((a.length - 1) * t)]; }, t = l.length > 12 ? serre ?? (st.w < 700 ? .24 : .12) : 0, x0 = q('x', t), x1 = q('x', 1 - t), z0 = q('z', t), z1 = q('z', 1 - t), h = Math.tan(v.fov * R / 2) * 2, vis = mobile.matches ? visible() : [0, 1], larg = st.w / st.h / (vis[1] - vis[0]);
   const u = Math.abs(Math.cos(v.az)), w = Math.abs(Math.sin(v.az)), L = (x1 - x0) * u + (z1 - z0) * w, P = ((z1 - z0) * u + (x1 - x0) * w) * Math.cos(v.pol); return { ...v, dist: clamp(Math.max(L / larg, P) / h / (vis[1] - vis[0]) * 1.12, min, 24000), target: new Vector3((x0 + x1) / 2, 0, (z0 + z1) / 2 + (z1 - z0) * .04) };
 }
+const VUE_COMMUNES = 9500, deLoin = () => !!cam && !!plan && cam.dist > (st.w < 700 ? VUE_COMMUNES : 6800);
 const HOME = () => {
-  const n = st.w < 700, id = form.zone.value, z = CADRES[id], v = { az: -26 * R, pol: 50 * R, fov: n ? 38 : 34, ox: 0, oy: -.03 }; if (z) return { ...v, dist: z.dist, target: new Vector3(z.x + (n ? -50 : -30), 0, z.z + (n ? 150 : 90)) };
-  const l = BIENS.filter(b => b.sur !== 'defaut' && dansZone(b, id)); if (l.length) return cadrer(l, v, id ? 700 : 1400); const c = id && plan.lieux.find(q => q.i === 1 && slug(q.n) === id); return { ...v, dist: c ? 3200 : 2800, target: new Vector3(c?.x ?? 0, 0, c?.z ?? 100) };
+  const n = st.w < 700, id = form.zone.value, z = CADRES[id], v = { az: -26 * R, pol: 50 * R, fov: n ? 38 : 34, ox: 0, oy: -.03 }; if (z && !recu) return { ...v, dist: z.dist, target: new Vector3(z.x + (n ? -50 : -30), 0, z.z + (n ? 150 : 90)) };
+  const l = BIENS.filter(b => b.sur !== 'defaut' && dansZone(b, id)); if (l.length) { if (!id) return { ...v, pol: 36 * R, az: -12 * R, dist: n ? 40000 : 31000, target: new Vector3(n ? -300 : 200, 0, n ? -600 : -1100) }; const o = cadrer(l, v, 700, n ? .16 : .06); if (id) o.dist = Math.min(o.dist, n ? 8400 : 6400); return o; } const c = id && plan.lieux.find(q => q.i === 1 && slug(q.n) === id); return { ...v, dist: c ? 3200 : 2800, target: new Vector3(c?.x ?? 0, 0, c?.z ?? 100) };
 };
 const accueil = () => cible ? vueCible() : HOME(); // tant qu'une recherche est active, on revient à l'endroit cherché
 const apply = ms => { const v = st.orbit({ ...cam, oy: (cam.oy || 0) + decal() }); ms ? st.to(v, ms) : (st.stop(), st.set(v)); };
@@ -156,32 +158,58 @@ const PICTO = { // maison ou appartement, lisible d’un coup d’œil
   immeuble: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M5 1.5h14V22.5H5ZM7.8 4.5h3v2.6h-3ZM13.2 4.5h3v2.6h-3ZM7.8 9.2h3v2.6h-3ZM13.2 9.2h3v2.6h-3ZM7.8 13.9h3v2.6h-3ZM13.2 13.9h3v2.6h-3ZM10.5 18.6h3v3.9h-3Z"/></svg>'
 };
 function etiquettes() {
-  tags.innerHTML = ''; tagEls = {}; bulles.clear(); lot = null; st.request();
+  tags.innerHTML = ''; tagEls = {}; bulles.clear(); lot = null; if (plan) compterCommunes(); st.request();
 }
 // une étiquette n'est créée que lorsqu'elle devient visible
 function creerEtiquette(l) { const b = document.createElement('button'); b.type = 'button'; b.className = l.deal + (l.bat === null ? ' approx' : ''); b.innerHTML = (l.type === 'Maison' ? PICTO.maison : PICTO.immeuble) + esc(euro(l.prix)); b.setAttribute('aria-label', `${l.nom}, ${prix(l)}, ${court(l)}`); b.tabIndex = -1; b.addEventListener('click', () => choisir(l.id)); tags.append(b); return tagEls[l.id] = b; }
 /* vus de loin, les biens voisins se regroupent dans un rond : le nombre, et la part à vendre et à louer. Un clic approche. */
 const bulles = new Map(); let lot = null;
 function grouper() {
-  const pas = Math.round(Math.log(cam.dist) / Math.log(1.3)); const bas_ = cam.pol > 1, cle = [pas, chosen, bas_ && [cam.az / .3, cam.pol / .12, cam.target.x / cam.dist * 4, cam.target.z / cam.dist * 4].map(Math.round)].join(); if (lot?.cle === cle) return lot;
+  const pas = Math.round(Math.log(cam.dist) / Math.log(1.3)); const bas_ = cam.pol > 1, cle = [pas, chosen, 'moving' in canvas.dataset, bas_ && [cam.az / .3, cam.pol / .12, cam.target.x / cam.dist * 4, cam.target.z / cam.dist * 4].map(Math.round)].join(); if (lot?.cle === cle) return lot;
   const d = 1.3 ** pas, rayon = d * 2 * Math.tan(cam.fov * R / 2) / st.h * 98, l = surCarte().filter(b => b.id !== chosen), seuls = l.length ? [] : l; let g = [];
   // vue rasante : plus un bien est loin de l'œil, plus son groupe est large
   const oeil = [cam.target.x + Math.sin(cam.pol) * Math.sin(cam.az) * d, cam.target.z + Math.sin(cam.pol) * Math.cos(cam.az) * d], ecarte = q => bas_ ? Math.max(1, Math.hypot(q.x - oeil[0], q.z - oeil[1], Math.cos(cam.pol) * d) / d) ** 1.6 : 1;
   if (d < 330) seuls.push(...l); else {
     for (const b of [...l].sort((a, c) => a.id < c.id ? -1 : 1)) { let m = null, e = rayon * ecarte(b); for (const q of g) { const t = Math.hypot(q.x - b.x, q.z - b.z); if (t < e) { e = t; m = q; } } if (m) { m.l.push(b); m.x += (b.x - m.x) / m.l.length; m.z += (b.z - m.z) / m.l.length; } else g.push({ x: b.x, z: b.z, l: [b] }); }
     for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) if (Math.hypot(g[i].x - g[j].x, g[i].z - g[j].z) < rayon * .8 * ecarte(g[i])) { const a = g[i], b = g[j], n = a.l.length + b.l.length; a.x = (a.x * a.l.length + b.x * b.l.length) / n; a.z = (a.z * a.l.length + b.z * b.l.length) / n; a.l.push(...b.l); g.splice(j, 1); j = i; }
+    // deux étiquettes qui se recouvriraient à l'écran n'en font qu'une : aucun bien ne disparaît
+    const ecran = q => { const p = st.project(new Vector3(q.x, 9, q.z)); q.sx = p.x; q.sy = p.y; q.sz = p.z; }; g.forEach(ecran); const LG = st.w < 700 ? 112 : 124, HT = st.w < 700 ? 56 : 60, garde = [];
+    for (const q of g.sort((a, b) => b.l.length - a.l.length)) { const k = q.l.length === 1 ? .7 : 1, m = q.sz > 1 ? null : garde.filter(o => o.l.length > 1 && o.sz < 1 && Math.abs(o.sx - q.sx) < LG * k && Math.abs(o.sy - q.sy) < HT * k).sort((a, b) => Math.hypot(a.sx - q.sx, a.sy - q.sy) - Math.hypot(b.sx - q.sx, b.sy - q.sy))[0]; m ? m.l.push(...q.l) : garde.push(q); } g = garde;
     seuls.push(...g.filter(q => q.l.length === 1).map(q => q.l[0])); g = g.filter(q => q.l.length > 1);
   }
   const la = new Set(); lot = { cle, seuls: new Set([...seuls.map(b => b.id), chosen]), g, de: new Map() };
-  for (const q of g) { const cle = q.l.map(b => b.id).sort().join(); la.add(cle); let o = bulles.get(cle); if (!o) { const v = q.l.filter(b => b.deal === 'vente').length, n = q.l.length, e = document.createElement('button'); e.type = 'button'; e.className = 'groupe' + (n > 99 ? ' tres' : n > 19 ? ' gros' : ''); e.textContent = n; e.tabIndex = -1; e.style.setProperty('--part', (v / n * 100).toFixed(1) + '%'); e.setAttribute('aria-label', `${n} biens, ${[v && `${v} à vendre`, n - v && `${n - v} à louer`].filter(Boolean).join(' et ')}. Approcher`); e.addEventListener('click', () => approcher(q)); tags.append(e); bulles.set(cle, o = { e, r: n > 99 ? 31 : n > 19 ? 27 : 23 }); } q.o = o; q.p = new Vector3(q.x, 9, q.z); for (const b of q.l) lot.de.set(b.id, o.e); }
+  for (const q of g) { const cle = q.l.map(b => b.id).sort().join(); la.add(cle); let o = bulles.get(cle); if (!o) { const v = q.l.filter(b => b.deal === 'vente').length, n = q.l.length, e = document.createElement('button'); e.type = 'button'; const lots = v && v < n, min = Math.min(...q.l.map(b => b.prix)); e.className = 'groupe ' + (lots ? 'mixte' : v ? 'vente' : 'location'); e.innerHTML = `<b>${n} biens</b><span>${lots ? `<i class="v">${v}</i><i class="l">${n - v}</i>` : 'dès ' + petitPrix(min) + (v ? '' : ' / mois')}</span>`; e.tabIndex = -1; e.setAttribute('aria-label', `${n} biens, ${[v && `${v} à vendre`, n - v && `${n - v} à louer`].filter(Boolean).join(' et ')}. Approcher`); e.addEventListener('click', () => approcher(q)); tags.append(e); bulles.set(cle, o = { e, w: e.offsetWidth / 2, h: e.offsetHeight / 2 }); } q.o = o; q.p = new Vector3(q.x, 9, q.z); for (const b of q.l) lot.de.set(b.id, o.e); }
   for (const [c, o] of bulles) if (!la.has(c)) { o.e.remove(); bulles.delete(c); } return lot;
 }
-function approcher(q) { suit = null; const xs = q.l.map(b => b.x), zs = q.l.map(b => b.z), e = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)); cam = { ...cam, dist: clamp(e * 1.9, 250, cam.dist * .52), target: new Vector3((Math.min(...xs) + Math.max(...xs)) / 2, 0, (Math.min(...zs) + Math.max(...zs)) / 2) }; apply(900); }
-const montrerSur = (id, on) => { tagEls[id]?.classList.toggle('on', on); lot?.de.get(id)?.classList.toggle('on', on); };
+function approcher(q) { suit = null; const xs = q.l.map(b => b.x), zs = q.l.map(b => b.z), e = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)); cam = { ...cam, dist: clamp(e * 1.9 / Math.min(1, st.w / st.h * 1.3), 250, cam.dist * .52), target: new Vector3((Math.min(...xs) + Math.max(...xs)) / 2, 0, (Math.min(...zs) + Math.max(...zs)) / 2) }; apply(900); }
+const montrerSur = (id, on) => { tagEls[id]?.classList.toggle('on', on); lot?.de.get(id)?.classList.toggle('on', on); if (deLoin()) { const c = parId.get(id)?.commune, z = c === 'cauderan' ? 'autre' : c; if (communes.has(z)) { communes.get(z).e.classList.toggle('vise', on); teinter(on ? z : null); } } };
+/* vue d'ensemble : une étiquette par commune, avec tous ses biens, même ceux dont l'adresse n'est pas connue. Un clic y descend et filtre la liste. */
+const petitPrix = n => n >= 1e6 ? (n / 1e6).toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + '\u00a0M€' : n >= 1e4 ? Math.round(n / 1e3) + '\u00a0000\u00a0€' : euro(n);
+const communes = new Map(); let loinAvant = null;
+function compterCommunes() {
+  const f = form, n = new Map(); for (const l of BIENS) if (filtre(l)) { const c = l.commune === 'cauderan' ? 'autre' : l.commune; n.set(c, (n.get(c) || 0) + 1); }
+  for (const c of plan.communes) { const id = slug(c.n); let o = communes.get(id); if (!o) { const q = plan.lieux.find(q => q.i === 1 && q.n === c.n) || { x: 0, z: 0 }, e = document.createElement('button'); e.type = 'button'; e.className = 'commune'; e.tabIndex = -1; e.hidden = true; e.innerHTML = '<b></b><span></span>'; e.firstChild.textContent = nomZone(id); e.addEventListener('click', () => { f.zone.value = id; f.zone.dispatchEvent(new Event('change', { bubbles: true })); }); for (const [t, on] of [['pointerenter', true], ['pointerleave', false]]) e.addEventListener(t, () => teinter(on ? id : null)); tags.append(e); communes.set(id, o = { id, e, c, p: id === 'autre' ? new Vector3(1900, 10, 1700) : new Vector3(q.x, 10, q.z) }); }
+    if (!o.e.isConnected) tags.append(o.e); const k = n.get(id) || 0; if (o.n !== k) { o.n = k; o.e.lastChild.textContent = k ? k.toLocaleString('fr-FR') + (k > 1 ? ' biens' : ' bien') : 'aucun bien'; o.e.classList.toggle('zero', !k); o.e.disabled = !k; o.e.setAttribute('aria-label', `${nomZone(id)}, ${k} biens. Voir`); o.w = 0; } }
+}
+// la commune survolée se colore sur la carte
+let aplat = null; function teinter(id) { if (aplat?.id === id) return; if (aplat) { aplat.m.removeFromParent(); aplat.m.geometry.dispose(); aplat.m.material.dispose(); aplat = null; } if (id) { const g = new ShapeGeometry(communes.get(id).c.p.map(q => new Shape(q.map(u => new Vector2(u[0], -u[1]))))).rotateX(-Math.PI / 2), m = new Mesh(g, new MeshBasicMaterial({ color: '#ff7a4d', transparent: true, opacity: .34, depthTest: false, depthWrite: false })); m.renderOrder = 5; st.scene.add(m); aplat = { id, m }; } st.request(); }
+function placerCommunes(boxes) {
+  for (const o of [...communes.values()].sort((a, b) => (b.id === form.zone.value) - (a.id === form.zone.value) || b.n - a.n)) {
+    const p = st.project(o.p); o.e.classList.toggle('on', o.id === form.zone.value); if (!o.w) { const h = o.e.hidden; o.e.hidden = false; o.w = o.e.offsetWidth / 2; o.h = o.e.offsetHeight / 2; o.e.hidden = h; }
+    const libre = p.z < 1 && [[0, 0], [0, 24], [0, -24], [26, 0], [-26, 0], [0, 44], [0, -44], [48, 14], [-48, 14], [48, -14], [-48, -14]].map(([a, b]) => [p.x + a, p.y + b]).find(([x, y]) => { const c = [x - o.w - 3, y - o.h - 3, x + o.w + 3, y + o.h + 3]; if (c[0] < 0 || c[2] > st.w || c[1] < 0 || c[3] > bas || boxes.some(q => c[0] < q[2] && c[2] > q[0] && c[1] < q[3] && c[3] > q[1])) return false; boxes.push(c); return true; });
+    o.e.hidden = !libre; if (libre) o.e.style.transform = `translate(${libre[0].toFixed(1)}px,${libre[1].toFixed(1)}px) translate(-50%,-50%)`;
+  }
+}
 function placer() {
-  if (st.inside) return; const boxes = coins(), points = [], G = grouper(), pts = surCarte().filter(l => { if (G.seuls.has(l.id)) return true; const b = tagEls[l.id]; if (b && !b.hidden) b.hidden = true; return false; }).map(l => ({ l, p: st.project(l.id === chosen && st.town.homes[l.id].pres || st.town.homes[l.id].top) })).sort((a, b) => (b.l.id === chosen) - (a.l.id === chosen) || a.p.z - b.p.z); let vus = 0;
+  if (st.inside) return; const loin = deLoin(); if (loin !== loinAvant) { loinAvant = loin; map.classList.toggle('loin', loin); coinsVus = null; if (!loin) { teinter(null); for (const o of communes.values()) o.e.hidden = true; } else { for (const { e } of bulles.values()) e.hidden = true; for (const k in tagEls) if (k !== chosen) tagEls[k].hidden = true; } }
+  if (loin) { const boxes = coins(); map.classList.remove('vide'); placerCommunes(boxes); placerReperes(boxes); return; }
+  const boxes = coins(), points = [], G = grouper(), pts = surCarte().filter(l => { if (G.seuls.has(l.id)) return true; const b = tagEls[l.id]; if (b && !b.hidden) b.hidden = true; return false; }).map(l => ({ l, p: st.project(l.id === chosen && st.town.homes[l.id].pres || st.town.homes[l.id].top) })).sort((a, b) => (b.l.id === chosen) - (a.l.id === chosen) || a.p.z - b.p.z); let vus = 0;
   if (!chosen) for (const o of reserver()) { const p = st.project(o.pts[o.i]); if (o.k === 'cible') p.y += o.dec[0][1]; boxes.push(Object.assign([p.x - o.w / 2 - 3, p.y - o.h / 2 - 2, p.x + o.w / 2 + 3, p.y + o.h / 2 + 2], { pour: o })); }
-  for (const { p: P, o: { e, r } } of G.g) { const p = st.project(P), cache = p.z > 1 || p.x < r * .4 || p.x > st.w - r * .4 || p.y < r * .4 || p.y > bas + r * .4 || boxes.some(q => q.fixe && p.x > q[0] - r && p.x < q[2] + r && p.y > q[1] - r && p.y < q[3] + r) || boxes.some((q, i) => i < 2 && !q.pour && p.x > q[0] - r * .3 && p.x < q[2] + r * .3 && p.y > q[1] - r * .3 && p.y < q[3] + r * .3); e.hidden = cache; if (cache) continue; vus++; points.push([p.x - r, p.y - r, p.x + r, p.y + r]); e.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-50%)`; }
+  for (const { p: P, o: { e, w, h } } of [...G.g].sort((a, b) => b.l.length - a.l.length)) {
+    const p = st.project(P), dedans = p.z < 1 && p.x > -8 && p.x < st.w + 8 && p.y > -8 && p.y < bas + 8, x0 = clamp(p.x, w + 5, st.w - w - 5), y0 = clamp(p.y, h + 5, bas - h - 3);
+    const libre = dedans && [[0, 0], [0, 22], [0, -22], [30, 0], [-30, 0], [0, 40], [0, -40], [50, 0], [-50, 0]].map(([a, b]) => [x0 + a, y0 + b]).find(([x, y]) => { const c = [x - w - 3, y - h - 3, x + w + 3, y + h + 3]; if (c[0] < 0 || c[2] > st.w || c[1] < 0 || c[3] > bas || boxes.some(q => !q.pour && c[0] < q[2] && c[2] > q[0] && c[1] < q[3] && c[3] > q[1])) return false; boxes.push(c); return true; });
+    e.hidden = !libre; if (libre) { vus++; e.style.transform = `translate(${libre[0].toFixed(1)}px,${libre[1].toFixed(1)}px) translate(-50%,-50%)`; }
+  }
   boxes.push(...points);
   for (const { l, p } of pts) {
     let b = tagEls[l.id]; const loinVue = p.z > 1 || p.x < 10 || p.x > st.w - 10 || p.y < 10 || p.y > st.h; if (!b) { if (loinVue) continue; b = creerEtiquette(l); } const w = euro(l.prix).length * 9 + 38; b.hidden = loinVue;
@@ -204,7 +232,7 @@ function nommer(k, t, pts, plus = {}) { t = t.replace(/'/g, '’'); const el = d
 const autourDe = w => [[0, 0], [0, 24], [0, -24], [w, 0], [-w, 0], [w, 26], [-w, 26], [w, -26], [-w, -26]], classer = () => noms.sort((a, b) => RANG[a.k] - RANG[b.k] || a.rg - b.rg);
 function poserReperes() {
   const poids = ['Bordeaux', 'Mérignac', 'Pessac', 'Talence', 'Bègles', 'Cenon', 'Lormont', 'Villenave-d\'Ornon', 'Le Bouscat', 'Gradignan', 'Bruges', 'Eysines', 'Blanquefort', 'Saint-Médard-en-Jalles', 'Floirac', 'Ambarès-et-Lagrave'];
-  for (const l of plan.lieux) if (l.i === 1) { const n = poids.indexOf(l.n), x = l.n === 'Bordeaux' ? 2250 : l.x, z = l.n === 'Bordeaux' ? 2250 : l.z, o = nommer('secteur', l.n, Array(7).fill(new Vector3(x, 20, z)), { min: PRES, max: l.n === 'Caudéran' ? 9000 : n < 0 ? 24000 : 1e9, rg: n < 0 ? 99 : n }); const w = o.w / 2 + 34; o.dec = [[0, 0], [0, -42], [0, 42], [w, 0], [-w, 0], [0, -62], [0, 62]]; }
+  for (const l of plan.lieux) if (l.i === 1) { const n = poids.indexOf(l.n), x = l.n === 'Bordeaux' ? 2250 : l.x, z = l.n === 'Bordeaux' ? 2250 : l.z, o = nommer('secteur', l.n, Array(7).fill(new Vector3(x, 20, z)), { min: PRES, max: VUE_COMMUNES, rg: n < 0 ? 99 : n }); const w = o.w / 2 + 34; o.dec = [[0, 0], [0, -42], [0, 42], [w, 0], [-w, 0], [0, -62], [0, 62]]; }
   const c = new Set(plan.communes.map(q => q.n)); for (const l of plan.lieux) if (l.i > 1 && !c.has(l.n)) nommer('coin', l.n[0].toUpperCase() + l.n.slice(1), [new Vector3(l.x, 12, l.z)], { min: 900, max: l.i < 4 ? 7000 : 3600, rg: l.i });
   const el = document.createElement('div'); el.className = 'vers'; el.innerHTML = '<svg viewBox="0 0 16 16"><path d="M8 1l6 13-6-3-6 3z"/></svg>'; el.append('Bordeaux centre, 00,0 km'); boiteNoms.append(el); noms.push({ k: 'vers', el, pts: [], i: 0, max: 5000, rg: 0, w: el.offsetWidth, h: el.offsetHeight, dir: { n: 'Bordeaux centre', x: 2250, z: 2350 } }); classer();
 }
@@ -222,7 +250,7 @@ function diriger(o) {
   o.pts = L < 40 ? [] : [1, .9, .8, .7, .6, .5, .42, .35].map(f => new Vector3(c.x + u * L * f, 6, c.z + w * L * f)); o.vers = new Vector3(u, 0, w).multiplyScalar(Math.max(12, cam.dist * .04)); if (o.el.lastChild.data !== t) o.el.lastChild.data = t;
 }
 let coinsVus = null, bas = 0; // mesurés une fois par taille d'écran, pas à chaque image
-function coins() { if (coinsVus) return [...coinsVus]; const hb = $('.hourbar'); bas = hb.offsetParent ? hb.offsetTop : mobile.matches ? Math.min(st.h, visible()[1] * innerHeight) - 8 : st.h; /* au téléphone, la carte visible s'arrête au panneau */ const p = $('.map .situation'), c = $('.controls'); return [...coinsVus = [p.offsetWidth ? [0, 0, Math.max(p.offsetLeft + p.offsetWidth, barre.offsetLeft + barre.offsetWidth) + 6, p.offsetTop + p.offsetHeight + 6] : [0, 0, st.w, 64], [c.offsetLeft - 8, 0, st.w, c.offsetTop + c.offsetHeight + 6], ...['.map > .legende', '.hourbar'].map(s => $(s)).filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(), o = map.getBoundingClientRect(); return Object.assign([r.left - o.left - 6, r.top - o.top - 6, r.right - o.left + 6, r.bottom - o.top + 6], { fixe: true }); })]]; }
+function coins() { if (coinsVus) return [...coinsVus]; const hb = $('.hourbar'); bas = hb.offsetParent ? hb.offsetTop : mobile.matches ? Math.min(st.h, visible()[1] * innerHeight) - 8 : st.h; /* au téléphone, la carte visible s'arrête au panneau */ const p = $('.map .situation'), c = $('.controls'); return [...coinsVus = [p.offsetWidth ? [0, 0, Math.max(p.offsetLeft + p.offsetWidth, barre.offsetLeft + barre.offsetWidth) + 6, p.offsetTop + p.offsetHeight + 6] : [0, 0, st.w, 64], [c.offsetLeft - 8, 0, st.w, c.offsetTop + c.offsetHeight + 6], ...['.map > .legende', '.hourbar', '#guide', '#bascule'].map(s => $(s)).filter(e => e.offsetWidth).map(e => { const r = e.getBoundingClientRect(), o = map.getBoundingClientRect(); return Object.assign([r.left - o.left - 6, r.top - o.top - 6, r.right - o.left + 6, r.bottom - o.top + 6], { fixe: true }); })]]; }
 const rang = o => o.k === 'secteur' || o.k === 'coin' && cam.dist > PRES || o.k === 'cible' || o.dec && cam.dist <= o.max && cam.dist > 400 ? 0 : o.k === 'rue' ? 1 : o.dir ? 3 : 2;
 // noms qui passent avant les prix : les communes vues de loin, sinon un lieu et deux rues proches sur petit écran
 function reserver() {
@@ -292,7 +320,7 @@ function effacer() { const avait = cible; oublier(); if (avait && !chosen) { cam
 $('#ou-vide').addEventListener('click', effacer);
 
 /* --- gestes --- */
-const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), zoom = f => { suit = null; cam.dist = clamp(cam.dist * f, 45, 26000); };
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), zoom = f => { suit = null; cam.dist = clamp(cam.dist * f, 45, 44000); };
 function pan(dx, dy) { const s = cam.dist * 2 * Math.tan(cam.fov * R / 2) / st.h, c = Math.cos(cam.az), n = Math.sin(cam.az); suit = null; cam.target.x = clamp(cam.target.x - dx * s * c - dy * s * n * 1.3, -23000, 12500); cam.target.z = clamp(cam.target.z + dx * s * n - dy * s * c * 1.3, -22400, 15400); }
 function turn(dx, dy) { if (st.inside) { look = clamp(look - dx * .0025, -.75, .75); st.stop(); st.set(st.window(chosen, { turn: look, oy: -.04 })); return; } suit = null; cam.az -= dx * .006; cam.pol = clamp(cam.pol - dy * .005, .12, 1.42); apply(); }
 function gestes() {
@@ -302,6 +330,7 @@ function gestes() {
   const debut = e => { if (e.isPrimary) ps.clear(); /* un premier doigt posé : aucun autre n'est sur l'écran, on oublie tout doigt resté en mémoire */ canvas.setPointerCapture(e.pointerId); ps.set(e.pointerId, [e.clientX, e.clientY]); if (ps.size === 1) moved = 0; gap = 0; canvas.classList.add('drag'); };
   canvas.addEventListener('pointerdown', e => { depart = null; debut(e); });
   // une étiquette de prix ou un nom de lieu ne bloque pas la carte : on glisse depuis lui comme depuis le fond, un clic bref garde son effet
+  tags.addEventListener('click', e => { if (e.isTrusted && e.detail) e.stopPropagation(); }, true); // l'appui est déjà traité au relâcher : le clic du navigateur ne compte pas une seconde fois
   for (const calque of [tags, $('#reperes')]) { calque.addEventListener('pointerdown', e => { if (e.button > 2) return; e.preventDefault(); depart = e.target.closest('button'); debut(e); }); calque.addEventListener('wheel', e => { e.preventDefault(); canvas.dispatchEvent(new WheelEvent('wheel', e)); }, { passive: false }); }
   canvas.addEventListener('pointermove', e => {
     const o = ps.get(e.pointerId); if (!o) return; const dx = e.clientX - o[0], dy = e.clientY - o[1]; moved += Math.abs(dx) + Math.abs(dy); ps.set(e.pointerId, [e.clientX, e.clientY]);
@@ -382,7 +411,7 @@ function majMobile() {
 const ICONES = { liste: '<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r=".6"/><circle cx="4" cy="12" r=".6"/><circle cx="4" cy="18" r=".6"/>', carte: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>', haut: '<path d="M6 15l6-6 6 6"/>' };
 function majBascule() {
   if (!mobile.matches) return; const vers = feuilleEtat === 'haut' ? 'carte' : chosen ? null : 'liste';
-  bascule.hidden = !vers || !!st?.inside; if (!vers) return; bascule.classList.toggle('dessus', vers === 'liste'); $('.hourbar').style.setProperty('--bascule', vers === 'liste' ? '3.9rem' : '0px');
+  bascule.hidden = !vers || !!st?.inside; coinsVus = null; if (!vers) return; bascule.classList.toggle('dessus', vers === 'liste'); $('.hourbar').style.setProperty('--bascule', vers === 'liste' ? '3.9rem' : '0px');
   bascule.querySelector('svg').innerHTML = ICONES[vers]; bascule.querySelector('span').textContent = vers === 'carte' ? 'Voir la carte' : vers === 'haut' ? 'Voir toute la fiche' : 'Voir la liste';
 }
 bascule.addEventListener('click', () => feuille(feuilleEtat === 'haut' ? chosen ? 'mi' : 'bas' : 'haut'));
@@ -414,7 +443,7 @@ addEventListener('resize', () => { if (mobile.matches) feuille(feuilleEtat, fals
 placerFiltres(); feuille('bas', false); document.fonts?.ready.then(() => { if (mobile.matches) feuille(feuilleEtat, false); });
 
 /* --- départ --- */
-if (new URLSearchParams(location.search).has('essai')) window.essai = { get st() { return st; }, get cam() { return cam; }, set cam(c) { cam = c; }, apply: m => apply(m), get suit() { return suit; } };
+if (new URLSearchParams(location.search).has('essai')) window.essai = { get lot() { return lot; }, get coins() { return coins(); }, get st() { return st; }, get cam() { return cam; }, set cam(c) { cam = c; }, apply: m => apply(m), get suit() { return suit; } };
 if (url.get('projet')) form.projet.value = url.get('projet'); if (url.get('zone') && !form.zone.querySelector(`[value="${CSS.escape(url.get('zone'))}"]`)) form.zone.add(new Option(nomZone(url.get('zone')), url.get('zone'))); for (const k of ['zone', 'type', 'pieces']) if (url.get(k)) { form[k].value = url.get(k); if (form[k].selectedIndex < 0) form[k].selectedIndex = 0; }
 tri.value = url.get('tri') || ''; if (tri.selectedIndex < 0) tri.selectedIndex = 0; budgets(url.get('max')); const ask = url.get('bien'); lister(); etat(); situer(44.855, 14.07); direct();
 // la liste passe d'abord, sans attendre plus de trois secondes

@@ -13,9 +13,7 @@ cpSync('site', 'public', { recursive: true, filter: f => { f = f.replaceAll('\\'
 for (const [f, vide] of [['annonces.json', { biens: [] }], ['places.json', { places: {}, pres: {} }]]) if (!existsSync(`public/ville/${f}`)) writeFileSync(`public/ville/${f}`, JSON.stringify(vide));
 
 const commun = { bundle: true, minify: true, format: 'iife', logLevel: 'error' };
-await Promise.all([['src', 'carte-metropole', 'ouvrier'], ['src-essai', 'carte-essai', 'ouvrier-essai']].flatMap(([d, carte, ouvrier]) => [
-  build({ ...commun, entryPoints: [`metropole/${d}/carte.js`], outfile: `public/${carte}.js` }),
-  build({ ...commun, entryPoints: [`metropole/${d}/ouvrier.js`], outfile: `public/ville/${ouvrier}.js` })]));
+await Promise.all([['carte', 'carte-metropole'], ['ouvrier', 'ville/ouvrier']].map(([d, f]) => build({ ...commun, entryPoints: [`metropole/src/${d}.js`], outfile: `public/${f}.js` })));
 
 // L'ancienne carte
 const VIDE = { 'biens.json': [], 'offres.json': { offres: [], liens: {}, finis: {}, fusions: {}, ecartes: [], suspects: {} } };

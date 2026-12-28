@@ -3,7 +3,7 @@ import * as T from 'three'; import { MeshBVH } from 'three-mesh-bvh'; import { S
 export const PAS = 500, SORTES = ['old0', 'old1', 'old2', 'new'];
 const V = (x, y, z) => new T.Vector3(x, y, z), Y = V(0, 1, 0), ONE = V(1, 1, 1), graine = (x, z) => Math.imul(Math.round(x * 10), 73856093) ^ Math.imul(Math.round(z * 10), 19349663);
 const mat4 = (x, y, z, r) => new T.Matrix4().compose(V(x, y, z), new T.Quaternion().setFromAxisAngle(Y, r), ONE), shift = (m, x, y, z) => m.clone().multiply(new T.Matrix4().makeTranslation(x, y, z));
-const PIERRE = ['#efe4cf', '#e9dcc2', '#f3ebdb', '#e2d2b4', '#f2efe8', '#ece2d2'], CLAIR = ['#f1f0ec', '#e6e4dc', '#e9e1d4', '#dde1e0'], TUILE = ['#c9a48c', '#be9880', '#d0ae95', '#b99280'], GRIS = ['#8c949a', '#7d868d'], PLAT = ['#d3d4d0', '#c6c9c7', '#dbd8cf'], VERTS = ['#5f8a4c', '#6f9a55', '#4f7a48', '#7fa05a', '#5a8558'].map(c => new T.Color(c));
+const PIERRE = ['#efe4cf', '#e9dcc2', '#f3ebdb', '#e2d2b4', '#f2efe8', '#ece2d2'], CLAIR = ['#f1f0ec', '#e6e4dc', '#e9e1d4', '#dde1e0'], TUILE = ['#e8b096', '#dfa388', '#edbda4', '#d5997e'], GRIS = ['#9aa9b6', '#8b9cab'], PLAT = ['#ece8de', '#e2e0da', '#f1ebdd'], VERTS = ['#71a35c', '#7fae68', '#629556', '#8db573', '#6a9c5f'].map(c => new T.Color(c));
 
 // geo : le fichier du morceau. Tout est rendu par rapport à son centre.
 export function construire(geo, i, j, { px = 2.6 } = {}) {
@@ -46,15 +46,15 @@ export function construire(geo, i, j, { px = 2.6 } = {}) {
   /* sol */
   const cv = new OffscreenCanvas(Math.round(PAS * px), Math.round(PAS * px)), g = cv.getContext('2d', { willReadFrequently: true }); g.scale(px, px); g.translate(H, H);
   g.lineCap = g.lineJoin = 'round'; const trace = (p, ferme) => { g.beginPath(); p.forEach(q => g.lineTo(...q)); if (ferme) g.closePath(); };
-  g.fillStyle = '#b3c295'; g.fillRect(-H, -H, PAS, PAS);
+  g.fillStyle = '#cddcb2'; g.fillRect(-H, -H, PAS, PAS);
   for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const r = rng(graine(CX + a * PAS, CZ + b * PAS) + 1); for (let n = 0; n < 625; n++) { const x = (r() - .5 + a) * PAS, z = (r() - .5 + b) * PAS, u = 3 + r() * 9, v = 2 + r() * 6, t = r() * 3; if (Math.abs(x) > H + 12 || Math.abs(z) > H + 12) continue; g.fillStyle = n % 2 ? 'rgba(140,168,104,.28)' : 'rgba(214,206,178,.3)'; g.beginPath(); g.ellipse(x, z, u, v, t, 0, 7); g.fill(); } } // les taches se prolongent dans les morceaux voisins
-  g.lineWidth = 9; g.strokeStyle = '#d3cfc3'; for (const b of tous) if (b.h > 9.5 || b.u === 'c') { trace(b.p, true); g.stroke(); }
-  for (const v of geo.verts) { trace(d(v.p), true); g.fillStyle = v.k === 'pitch' ? '#79a883' : v.k === 'track' ? '#c98f78' : '#93b873'; g.fill(); }
-  g.fillStyle = '#8bad6c'; for (const v of geo.bois) { trace(d(v), true); g.fill(); }
-  g.fillStyle = g.strokeStyle = '#8fb9c9'; g.lineWidth = 1.2; for (const v of geo.eau) { trace(d(v), true); g.fill(); g.stroke(); }
+  g.lineWidth = 9; g.strokeStyle = '#eee4cf'; for (const b of tous) if (b.h > 9.5 || b.u === 'c') { trace(b.p, true); g.stroke(); }
+  for (const v of geo.verts) { trace(d(v.p), true); g.fillStyle = v.k === 'pitch' ? '#98c4a0' : v.k === 'track' ? '#c98f78' : '#b2cf98'; g.fill(); }
+  g.fillStyle = '#9cbf85'; for (const v of geo.bois) { trace(d(v), true); g.fill(); }
+  g.fillStyle = g.strokeStyle = '#6cbcf0'; g.lineWidth = 1.2; for (const v of geo.eau) { trace(d(v), true); g.fill(); g.stroke(); }
   const rails = geo.rails.map(d), rues = geo.rues.map(r => ({ ...r, p: d(r.p) }));
   for (const [c, w] of [['#bdb5a6', 5], ['#8f8a82', 1.6]]) for (const p of rails) { trace(p); g.lineWidth = w; g.strokeStyle = c; g.stroke(); }
-  for (const [c, w] of [['#d9d4c8', 3.4], ['#aeb4b6', .6]]) for (const r of rues) { trace(r.p); g.lineWidth = r.w + w; g.strokeStyle = c; g.stroke(); }
+  for (const [c, w] of [['#e6dcc6', 3.4], ['#faf3e3', .6]]) for (const r of rues) { trace(r.p); g.lineWidth = r.w + w; g.strokeStyle = c; g.stroke(); }
   g.fillStyle = '#5cb6d3'; g.strokeStyle = '#f3efe4'; g.lineWidth = 1.4; for (const p of geo.piscines) { trace(d(p), true); g.stroke(); g.fill(); }
   const longs = {}; for (const r of rues) if (r.n && r.i > 4) r.p.slice(1).forEach((b, n) => { const a = r.p[n], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > (longs[r.n]?.l || 0)) longs[r.n] = { l, x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, r: Math.atan2(b[1] - a[1], b[0] - a[0]) }; });
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 5px Figtree, system-ui, sans-serif'; g.fillStyle = '#2b3942';
