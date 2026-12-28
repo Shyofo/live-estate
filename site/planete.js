@@ -186,9 +186,9 @@ function avancer(dt) {
   temps += dt;
   if (etat === 'vole') { t0 += dt / duree; const t = Math.min(t0, 1), e = t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2; planete.quaternion.copy(q0).premultiply(dq.setFromAxisAngle(axe, angle * e)); if (t > .84) capVoulu = -.55; if (t >= 1) poser(cible); }
   else if (etat === 'libre') {
-    const w = vit.length(); if (w > 1e-5) planete.quaternion.premultiply(dq.setFromAxisAngle(tmp.copy(vit).divideScalar(w), w * dt)).normalize(); vit.multiplyScalar(Math.exp((saisi ? -14 : -3.2) * dt));
+    const w = vit.length(); if (w > 1e-5) planete.quaternion.premultiply(dq.setFromAxisAngle(tmp.copy(vit).divideScalar(w), w * dt)).normalize(); vit.multiplyScalar(Math.exp((saisi ? -14 : -2.7) * dt));
     /* Lâchée, la planète garde son élan et glisse en même temps vers le logement choisi : l'oiseau s'y pose dans la foulée. */
-    if (!saisi) { retour += dt; reste = versHaut(cible); const pas = Math.min(reste, Math.max(reste * (1 - Math.exp(-4.6 * clamp((retour - .2) / 1.1, 0, 1) * dt)), .12 * dt * Math.min(1, retour))); planete.quaternion.premultiply(dq.setFromAxisAngle(axe, pas)).normalize(); reste -= pas; if (reste < .5) capVoulu = -.55; if (reste < .002 && w < .05) poser(cible); }
+    if (!saisi) { retour += dt; reste = versHaut(cible); const pas = Math.min(reste, Math.max(reste * (1 - Math.exp(-4.4 * clamp((retour - .35) / 1.3, 0, 1) * dt)), .12 * dt * Math.min(1, retour))); planete.quaternion.premultiply(dq.setFromAxisAngle(axe, pas)).normalize(); reste -= pas; if (reste < .5) capVoulu = -.55; if (reste < .002 && w < .05) poser(cible); }
   }
   else if (!calme.matches && visible) { attente += dt; if (attente > 3.8 && !etiquette.matches(':hover,:focus-visible')) partir(prochain()); }
   const vol = etat === 'vole' ? Math.sin(Math.min(1, t0) * Math.PI) ** .7 : etat === 'libre' ? (saisi ? 1 : Math.min(1, reste / .3)) : 0;
@@ -254,7 +254,7 @@ toile.addEventListener('pointermove', e => { if (!saisi) return; const dx = e.cl
   vit.x = clamp(vit.x + dy * k, -3.2, 3.2); vit.z = clamp(vit.z - dx * k * .8, -3.2, 3.2); vit.y = clamp(vit.y + dx * k * .45, -2, 2); if (vit.lengthSq() > .02) { const s = tmp.crossVectors(vit, HAUT).negate(); capVoulu = Math.atan2(-s.z, s.x); } });
 const lacher = () => { if (!saisi) return; saisi = null; scene3d.classList.remove('saisi'); if (calme.matches) return partir(proche());
   /* Le logement est choisi tout de suite : le plus proche de là où l'élan emmène la planète. */
-  const w = vit.length(), q = q0.copy(planete.quaternion); if (w > 1e-5) planete.quaternion.premultiply(dq.setFromAxisAngle(tmp.copy(vit).divideScalar(w), w / 3.2)); cible = proche(); planete.quaternion.copy(q); retour = 0; reste = 9; }; toile.addEventListener('pointerup', lacher); toile.addEventListener('pointercancel', lacher); toile.addEventListener('lostpointercapture', lacher);
+  const w = vit.length(), q = q0.copy(planete.quaternion); if (w > 1e-5) planete.quaternion.premultiply(dq.setFromAxisAngle(tmp.copy(vit).divideScalar(w), w / 2.7)); cible = proche(); planete.quaternion.copy(q); retour = 0; reste = 9; }; toile.addEventListener('pointerup', lacher); toile.addEventListener('pointercancel', lacher); toile.addEventListener('lostpointercapture', lacher);
 
 /* Envoi à la carte graphique, une pièce à la fois, puis on remplace l'image fixe. */
 /* Un sol n'est jamais noir : si la carte graphique en a perdu un, on le renvoie. */
